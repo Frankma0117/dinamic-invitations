@@ -345,3 +345,10 @@ html.iv-turned .music-btn { top: max(16px, env(safe-area-inset-top)); bottom: au
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   [data-reveal] { opacity: 1; transform: none; filter: none; }
 }
+
+/* Pie de marca (plan gratis) y confirmación inline */
+.brand-foot { margin: 22px 0 -6px; padding-top: 12px; text-align: center; font-size: .78rem; letter-spacing: .04em; border-top: 1px solid color-mix(in srgb, var(--primary) 22%, transparent); position: relative; z-index: 1; }
+.brand-foot a { color: var(--muted); text-decoration: none; }
+.brand-foot a:hover, .brand-foot a:focus-visible { color: var(--primary); text-decoration: underline; }
+.rsvp-ok { display: none; margin: 12px 0 0; font-size: .95rem; color: var(--primary); font-weight: 600; }
+.rsvp-ok.on { display: block; }

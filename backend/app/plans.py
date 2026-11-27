@@ -1,0 +1,58 @@
+"""Plans and credit packs (prices in COP, whole pesos). Pure data: no I/O."""
+
+PLANS = [
+    {
+        "id": "gratis", "name": "Gratis", "price": 0, "max_guests": 15, "video": False, "video_mb": 0, "audio": False,
+        "brand": True, "days": 30, "rsvp_panel": False, "rsvp_export": False, "custom_slug": False,
+        "tagline": "Para probar tu primera invitación",
+        "features": ["Hasta 15 invitados con enlace propio", "Todas las plantillas y temas", "Vigente 30 días",
+                     "Conteo de confirmaciones", "Lleva la marca «Hecho con Canix»"],
+    },
+    {
+        "id": "evento", "name": "Evento", "price": 39900, "max_guests": 100, "video": True, "video_mb": 150, "audio": True,
+        "brand": False, "days": 180, "rsvp_panel": True, "rsvp_export": False, "custom_slug": True,
+        "tagline": "Una invitación completa para tu celebración",
+        "features": ["Hasta 100 invitados con enlace propio", "Video de hasta 150 MB y música", "Sin marca de Canix",
+                     "Lista completa de confirmaciones", "Enlace personalizado", "Vigente 6 meses"],
+    },
+    {
+        "id": "pro", "name": "Pro", "price": 69900, "max_guests": 400, "video": True, "video_mb": 600, "audio": True,
+        "brand": False, "days": 365, "rsvp_panel": True, "rsvp_export": True, "custom_slug": True,
+        "tagline": "Para bodas y eventos grandes",
+        "features": ["Hasta 400 invitados con enlace propio", "Video de hasta 600 MB y música", "Sin marca de Canix",
+                     "Lista de confirmaciones y exportación a Excel (CSV)", "Enlace personalizado", "Vigente 1 año"],
+    },
+]
+PLAN_IDS = [p["id"] for p in PLANS]
+PAID_IDS = [p["id"] for p in PLANS if p["price"] > 0]
+
+_PACKS = [
+    {"id": "evento-x3", "name": "Paquete 3 Evento", "plan": "evento", "qty": 3, "price": 99900},
+    {"id": "pro-x3", "name": "Paquete 3 Pro", "plan": "pro", "qty": 3, "price": 179900},
+    {"id": "pro-x10", "name": "Paquete 10 Pro", "plan": "pro", "qty": 10, "price": 489000},
+]
+
+
+def get(plan_id: str) -> dict | None:
+    return next((p for p in PLANS if p["id"] == plan_id), None)
+
+
+def rank(plan_id: str) -> int:
+    return PLAN_IDS.index(plan_id) if plan_id in PLAN_IDS else -1
+
+
+def _pack(p: dict) -> dict:
+    full = get(p["plan"])["price"] * p["qty"]
+    return {**p, "saving_pct": round((1 - p["price"] / full) * 100) if full else 0}
+
+
+PACKS = [_pack(p) for p in _PACKS]
+
+
+def pack(pack_id: str) -> dict | None:
+    return next((p for p in PACKS if p["id"] == pack_id), None)
+
+
+def limits(plan: dict) -> dict:
+    keys = ("max_guests", "video", "video_mb", "audio", "brand", "days", "rsvp_panel", "rsvp_export", "custom_slug")
+    return {k: plan[k] for k in keys}

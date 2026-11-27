@@ -17,6 +17,7 @@ COOKIE = "inv_session"
 _ADMIN = DATA_DIR / "admin.json"
 _KEY_FILE = DATA_DIR / "secret.key"
 _fails: dict[str, list[float]] = {}
+_hits: dict[tuple, list[float]] = {}
 _lock = threading.Lock()
 
 
@@ -75,9 +76,60 @@ def valid_cookie(value: str | None) -> bool:
         return False
 
 
-def require(request: Request) -> None:
-    if not valid_cookie(request.cookies.get(COOKIE)):
+def _user_sign(uid: str, exp: str, version: str) -> str:
+    return hmac.new(_key(), f"u.{uid}.{exp}.{version}".encode(), hashlib.sha256).hexdigest()
+
+
+def make_user_cookie(user: dict) -> str:
+    from . import users
+    exp = str(int(time.time()) + SESSION_DAYS * 86400)
+    return f"u.{user['id']}.{exp}.{_user_sign(user['id'], exp, users.pw_version(user))}"
+
+
+def principal(request: Request) -> dict | None:
+    """Who is calling: {'role': 'admin'|'user', 'uid': ...} or None. Disabled users have no session."""
+    from . import users
+    value = request.cookies.get(COOKIE) or ""
+    if value.startswith("u."):
+        try:
+            _, uid, exp, sig = value.split(".")
+            u = users.get(uid)
+            if u and not u.get("disabled") and int(exp) > time.time()                     and hmac.compare_digest(sig, _user_sign(uid, exp, users.pw_version(u))):
+                return {"role": "user", "uid": uid}
+        except (ValueError, OSError):
+            pass
+        return None
+    return {"role": "admin", "uid": "admin"} if valid_cookie(value) else None
+
+
+def require(request: Request) -> dict:
+    p = principal(request)
+    if not p:
         raise HTTPException(401, "Inicia sesión")
+    return p
+
+
+def require_admin(request: Request) -> dict:
+    p = require(request)
+    if p["role"] != "admin":
+        raise HTTPException(403, "Solo el administrador")
+    return p
+
+
+def rate_hit(bucket: str, key: str, limit: int, window: int) -> bool:
+    """Count one hit; False when `key` already used its `limit` hits in the last `window` seconds."""
+    now = time.time()
+    with _lock:
+        hits = [t for t in _hits.get((bucket, key), []) if t > now - window]
+        ok = len(hits) < limit
+        if ok:
+            hits.append(now)
+        _hits[(bucket, key)] = hits
+        return ok
+
+
+def ip_hash(ip: str) -> str:
+    return hashlib.sha256(f"{ip}|".encode() + _key()).hexdigest()[:16]
 
 
 def client_ip(request: Request) -> str:

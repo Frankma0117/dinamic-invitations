@@ -1,23 +1,29 @@
 """Invitaciones: panel to create invitations + the invitations themselves.
 
-  /                         → panel (login)
+  /                         → public landing (web/landing.html)
   /panel, /panel/editar/<id> → panel and editor (admin)
   /<slug>/  /<slug>/<guest>/ → the invitation (general / for one guest), with its WhatsApp preview
   /api/...                   → JSON (public: /api/i/<slug>; the rest needs the session)
 """
+import csv
+import io
 import json
 import re
+import time
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, media, ogimage, pages, store
-from .settings import CHUNK_MAX, MEDIA_DIR, RESERVED, WEB_DIR
+from . import auth, media, ogimage, pages, payments, plans, rsvp, store, users
+from .errors import ApiError
+from .settings import BASE_URL, CHUNK_MAX, MEDIA_DIR, PAY_WHATSAPP, RESERVED, WEB_DIR
 
 app = FastAPI(title="Invitaciones", docs_url=None, redoc_url=None, openapi_url=None)
 auth.ensure_admin()
-admin = [Depends(auth.require)]
+store.seed_demos()
+admin = [Depends(auth.require_admin)]
+User = Depends(auth.require)
 
 
 @app.middleware("http")
@@ -40,9 +46,23 @@ def healthz():
     return {"ok": True, "events": len(store.all_events())}
 
 
+@app.exception_handler(ApiError)
+async def api_error(request: Request, exc: ApiError):
+    return JSONResponse({"detail": exc.detail, "code": exc.code}, status_code=exc.status_code)
+
+
 @app.get("/robots.txt", response_class=Response)
 def robots():
-    return Response("User-agent: *\nDisallow: /\n", media_type="text/plain")
+    return Response("User-agent: *\nDisallow: /panel\nDisallow: /api/\nDisallow: /media/\nDisallow: /og/\nAllow: /\n"
+                    f"Sitemap: {BASE_URL}/sitemap.xml\n", media_type="text/plain")
+
+
+@app.get("/sitemap.xml", response_class=Response)
+def sitemap():
+    urls = [f"{BASE_URL}/"] + [f"{BASE_URL}/{e['slug']}/" for e in store.all_events() if e.get("owner") == "system"]
+    body = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
+    return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
+                    media_type="application/xml")
 
 
 @app.get("/favicon.ico")
@@ -50,11 +70,14 @@ def favicon():
     return FileResponse(WEB_DIR / "assets" / "favicon.svg", media_type="image/svg+xml")
 
 
-# ---------- Panel ----------
+# ---------- Pages ----------
 
 @app.get("/")
 def root():
-    return RedirectResponse("/panel", 302)
+    landing = WEB_DIR / "landing.html"
+    if not landing.exists():
+        return RedirectResponse("/panel", 302)
+    return HTMLResponse(landing.read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/panel", response_class=HTMLResponse)
@@ -64,7 +87,7 @@ def panel_page():
 
 @app.get("/panel/editar/{event_id}", response_class=HTMLResponse)
 def editor_page(event_id: str, request: Request):
-    if not auth.valid_cookie(request.cookies.get(auth.COOKIE)):
+    if not auth.principal(request):
         return RedirectResponse("/panel", 302)
     return HTMLResponse((WEB_DIR / "editor.html").read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
 
@@ -74,7 +97,31 @@ def preview_page():
     return HTMLResponse(pages.invitation_page(None), headers={"Cache-Control": "no-cache"})
 
 
-# ---------- Session ----------
+# ---------- Session and account ----------
+
+def _set_session(response: Response, cookie: str) -> None:
+    response.set_cookie(auth.COOKIE, cookie, **auth.cookie_kwargs())
+
+
+def _me(p: dict) -> dict:
+    if p["role"] == "admin":
+        evs = [e for e in store.all_events() if store.owner_of(e) != "system"]
+        return {"role": "admin", "name": "Administrador", "email": "", "wallet": {},
+                "plan_summary": {"eventos": len(evs), "activos": sum(1 for e in evs if not store.is_expired(e))}}
+    u = users.get(p["uid"])
+    evs = [e for e in store.all_events() if store.owner_of(e) == p["uid"]]
+    return {"role": "user", "name": u["name"], "email": u["email"], "wallet": {k: int(v) for k, v in (u.get("wallet") or {}).items()},
+            "plan_summary": {"eventos": len(evs), "activos": sum(1 for e in evs if not store.is_expired(e))}}
+
+
+@app.post("/api/register")
+def register(request: Request, response: Response, body: dict = Body(...)):
+    if not auth.rate_hit("register", auth.client_ip(request), 8, 3600):
+        raise ApiError(429, "Demasiados registros desde esta conexión. Intenta más tarde.", "rate_limit")
+    u = users.create(body.get("name"), body.get("email"), body.get("password"))
+    _set_session(response, auth.make_user_cookie(u))
+    return _me({"role": "user", "uid": u["id"]})
+
 
 @app.post("/api/login")
 def login(request: Request, response: Response, body: dict = Body(...)):
@@ -82,11 +129,20 @@ def login(request: Request, response: Response, body: dict = Body(...)):
     wait = auth.locked(ip)
     if wait:
         raise HTTPException(429, f"Demasiados intentos. Espera {wait // 60 + 1} minuto(s).")
-    if not auth.check_password(str(body.get("password", ""))):
+    if body.get("email"):                                   # user account
+        u = users.by_email(str(body.get("email")))
+        if not u or not users.check_password(u, str(body.get("password", ""))):
+            auth.failed(ip)
+            raise HTTPException(401, "Correo o contraseña incorrectos")
+        if u.get("disabled"):
+            raise HTTPException(403, "Esta cuenta está desactivada")
+        _set_session(response, auth.make_user_cookie(u))
+        return {"ok": True, "role": "user"}
+    if not auth.check_password(str(body.get("password", ""))):   # legacy: only the password = administrator
         auth.failed(ip)
         raise HTTPException(401, "Contraseña incorrecta")
-    response.set_cookie(auth.COOKIE, auth.make_cookie(), **auth.cookie_kwargs())
-    return {"ok": True}
+    _set_session(response, auth.make_cookie())
+    return {"ok": True, "role": "admin"}
 
 
 @app.post("/api/logout")
@@ -95,28 +151,126 @@ def logout(response: Response):
     return {"ok": True}
 
 
-@app.get("/api/me", dependencies=admin)
-def me():
-    return {"ok": True}
+@app.get("/api/me")
+def me(p: dict = User):
+    return _me(p)
 
 
-@app.post("/api/password", dependencies=admin)
-def change_password(response: Response, body: dict = Body(...)):
-    if not auth.check_password(str(body.get("current", ""))):
-        raise HTTPException(400, "La contraseña actual no es correcta")
+@app.post("/api/password")
+def change_password(response: Response, p: dict = User, body: dict = Body(...)):
     new = str(body.get("new", ""))
-    if len(new) < 10:
-        raise HTTPException(400, "La nueva contraseña debe tener al menos 10 caracteres")
-    auth.set_password(new)
-    (store.EVENTS_DIR.parent / "admin-password.txt").unlink(missing_ok=True)
-    response.set_cookie(auth.COOKIE, auth.make_cookie(), **auth.cookie_kwargs())
+    if p["role"] == "admin":
+        if not auth.check_password(str(body.get("current", ""))):
+            raise HTTPException(400, "La contraseña actual no es correcta")
+        if len(new) < 10:
+            raise HTTPException(400, "La nueva contraseña debe tener al menos 10 caracteres")
+        auth.set_password(new)
+        (store.EVENTS_DIR.parent / "admin-password.txt").unlink(missing_ok=True)
+        _set_session(response, auth.make_cookie())
+        return {"ok": True}
+    u = users.get(p["uid"])
+    if not users.check_password(u, str(body.get("current", ""))):
+        raise HTTPException(400, "La contraseña actual no es correcta")
+    u = users.set_password(u["id"], new)
+    _set_session(response, auth.make_user_cookie(u))
     return {"ok": True}
 
 
-# ---------- Invitations (admin) ----------
+# ---------- Plans and payments ----------
 
-@app.get("/api/templates", dependencies=admin)
-def templates():
+@app.get("/api/plans")
+def list_plans():
+    return JSONResponse({
+        "currency": payments.CURRENCY, "plans": plans.PLANS, "packs": plans.PACKS,
+        "payments": {"wompi": payments.wompi_enabled(), "manual": True, "whatsapp": PAY_WHATSAPP},
+    }, headers={"Cache-Control": "no-cache"})
+
+
+def _user_only(p: dict) -> dict:
+    if p["role"] != "user":
+        raise HTTPException(403, "Solo las cuentas de cliente pueden comprar")
+    return users.get(p["uid"])
+
+
+@app.post("/api/checkout")
+def checkout(p: dict = User, body: dict = Body(...)):
+    u = _user_only(p)
+    o = payments.create_order(u, str(body.get("item", "")), str(body.get("event_id") or "") or None)
+    if o["provider"] == "wompi":
+        return {"order_id": o["id"], "url": payments.wompi_url(o)}
+    return {"order_id": o["id"], "manual": True, "whatsapp_url": payments.whatsapp_url(o, u)}
+
+
+@app.post("/api/payments/wompi")
+def wompi_webhook(body: dict = Body(...)):
+    return payments.handle_wompi(body)
+
+
+def _order_view(o: dict) -> dict:
+    return {k: o[k] for k in ("id", "item", "event_id", "amount", "currency", "status", "provider", "created_at", "paid_at")}
+
+
+@app.get("/api/orders")
+def list_orders(p: dict = User):
+    return [_order_view(o) for o in payments.all_orders() if o["user"] == p["uid"]]
+
+
+@app.get("/api/orders/{order_id}")
+def get_order(order_id: str, p: dict = User):
+    o = payments.get(order_id)
+    if not o or (p["role"] != "admin" and o["user"] != p["uid"]):
+        raise HTTPException(404, "No existe esa orden")
+    return _order_view(o)
+
+
+# ---------- Admin: users and orders ----------
+
+@app.get("/api/admin/users", dependencies=admin)
+def admin_users():
+    evs = [e for e in store.all_events() if store.owner_of(e) != "system"]
+    return [{**users.public(u), "disabled": bool(u.get("disabled")), "created_at": u.get("created_at"),
+             "events": sum(1 for e in evs if store.owner_of(e) == u["id"])} for u in users.all_users()]
+
+
+@app.post("/api/admin/users/{uid}/grant", dependencies=admin)
+def admin_grant(uid: str, body: dict = Body(...)):
+    try:
+        qty = int(body.get("qty", 1))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Cantidad inválida")
+    return users.public(users.add_credits(uid, str(body.get("plan", "")), qty))
+
+
+@app.post("/api/admin/users/{uid}/password", dependencies=admin)
+def admin_password(uid: str, body: dict = Body(...)):
+    users.set_password(uid, str(body.get("new", "")))
+    return {"ok": True}
+
+
+@app.post("/api/admin/users/{uid}/disable", dependencies=admin)
+def admin_disable(uid: str, body: dict = Body(...)):
+    return {"ok": True, "disabled": users.set_disabled(uid, bool(body.get("disabled", True)))["disabled"]}
+
+
+@app.get("/api/admin/orders", dependencies=admin)
+def admin_orders():
+    names = {u["id"]: u for u in users.all_users()}
+    return [{**_order_view(o), "user": o["user"], "user_name": (names.get(o["user"]) or {}).get("name", ""),
+             "user_email": (names.get(o["user"]) or {}).get("email", "")} for o in payments.all_orders()]
+
+
+@app.post("/api/admin/orders/{order_id}/paid", dependencies=admin)
+def admin_order_paid(order_id: str):
+    o = payments.settle(order_id, "manual")
+    if not o:
+        raise HTTPException(404, "No existe esa orden")
+    return _order_view(o)
+
+
+# ---------- Invitations (owner / admin) ----------
+
+@app.get("/api/templates")
+def templates(p: dict = User):
     out = []
     for key, label, desc in store.TEMPLATES:
         c = store.template_config(key)
@@ -124,33 +278,52 @@ def templates():
     return out
 
 
-@app.get("/api/events", dependencies=admin)
-def list_events():
-    return [store.summary(e) for e in store.all_events()]
-
-
-@app.post("/api/events", dependencies=admin)
-def create_event(body: dict = Body(...)):
-    ev = store.create(str(body.get("title", "")), str(body.get("template", "blanco")))
-    return store.summary(ev)
-
-
-def _event(event_id: str) -> dict:
+def _event(event_id: str, p: dict) -> dict:
+    """The invitation if the caller may see it: the admin sees all (also demos by id); a user only their own."""
     ev = store.get(event_id)
-    if not ev:
+    if not ev or (p["role"] != "admin" and store.owner_of(ev) != p["uid"]):
         raise HTTPException(404, "No existe esa invitación")
     return ev
 
 
-@app.get("/api/events/{event_id}", dependencies=admin)
-def get_event(event_id: str):
-    ev = _event(event_id)
-    return {"id": ev["id"], "slug": ev["slug"], "title": ev["title"], "config": ev["config"], "updated_at": ev["updated_at"]}
+def _editable(ev: dict, p: dict) -> None:
+    if p["role"] != "admin" and store.is_expired(ev):
+        raise ApiError(403, "Esta invitación ya terminó su ciclo. Renueva su plan para volver a editarla.", "expired")
 
 
-@app.put("/api/events/{event_id}", dependencies=admin)
-def save_event(event_id: str, body: dict = Body(...)):
-    current = _event(event_id)
+def _check_free_slots(p: dict) -> None:
+    if p["role"] != "user":
+        return
+    active = [e for e in store.all_events() if store.owner_of(e) == p["uid"] and store.plan_of(e)["id"] == "gratis"
+              and not store.is_expired(e)]
+    if len(active) >= 3:
+        raise ApiError(403, "Ya tienes 3 invitaciones gratis activas. Elimina una o mejora su plan para crear otra.", "limit_free")
+
+
+@app.get("/api/events")
+def list_events(p: dict = User):
+    return [store.summary(e) for e in store.all_events()
+            if store.owner_of(e) != "system" and (p["role"] == "admin" or store.owner_of(e) == p["uid"])]
+
+
+@app.post("/api/events")
+def create_event(p: dict = User, body: dict = Body(...)):
+    _check_free_slots(p)
+    ev = store.create(str(body.get("title", "")), str(body.get("template", "blanco")), p["uid"])
+    return store.summary(ev)
+
+
+@app.get("/api/events/{event_id}")
+def get_event(event_id: str, p: dict = User):
+    ev = _event(event_id, p)
+    return {"id": ev["id"], "slug": ev["slug"], "title": ev["title"], "config": ev["config"], "updated_at": ev["updated_at"],
+            "owner": store.owner_of(ev), **store.plan_fields(ev)}
+
+
+@app.put("/api/events/{event_id}")
+def save_event(event_id: str, p: dict = User, body: dict = Body(...)):
+    current = _event(event_id, p)
+    _editable(current, p)
     base = body.get("base")                      # updated_at the editor started from: never overwrite a newer version
     if base is None or abs(float(base) - float(current.get("updated_at", 0))) > 1e-3:
         raise HTTPException(409, "Esta invitación se cambió en otra ventana. Recarga para ver la última versión.")
@@ -161,30 +334,72 @@ def save_event(event_id: str, body: dict = Body(...)):
         config["guests"] = list(config["guests"].values())
     if config is not None and len(json.dumps(config)) > 3_000_000:
         raise HTTPException(413, "La configuración es demasiado grande (¿una imagen pegada como texto?)")
-    ev = store.save(event_id, config=config, title=body.get("title"), slug=body.get("slug"))
+    slug = body.get("slug")
+    if p["role"] != "admin":
+        plan = store.plan_of(current)
+        n = len((config or {}).get("guests") or [])
+        if config is not None and n > plan["max_guests"]:
+            raise ApiError(403, f"Tu plan {plan['name']} permite hasta {plan['max_guests']} invitados (tienes {n}). Mejora el plan para agregar más.", "limit_guests")
+        if not plan["custom_slug"]:
+            slug = None                          # a custom link is a paid feature: the change is ignored
+    ev = store.save(event_id, config=config, title=body.get("title"), slug=slug)
     return {"slug": ev["slug"], "title": ev["title"], "updated_at": ev["updated_at"]}
 
 
-@app.post("/api/events/{event_id}/duplicate", dependencies=admin)
-def duplicate_event(event_id: str):
-    _event(event_id)
-    return store.summary(store.duplicate(event_id))
+@app.post("/api/events/{event_id}/duplicate")
+def duplicate_event(event_id: str, p: dict = User):
+    _event(event_id, p)
+    _check_free_slots(p)
+    return store.summary(store.duplicate(event_id, p["uid"]))
 
 
-@app.delete("/api/events/{event_id}", dependencies=admin)
-def delete_event(event_id: str):
-    _event(event_id)
+@app.delete("/api/events/{event_id}")
+def delete_event(event_id: str, p: dict = User):
+    _event(event_id, p)
     store.delete(event_id)
     return {"ok": True}
 
 
-@app.post("/api/events/{event_id}/upload", dependencies=admin)
-async def upload(event_id: str, request: Request, uid: str, idx: int, total: int, name: str):
+@app.post("/api/events/{event_id}/plan")
+def set_plan(event_id: str, p: dict = User, body: dict = Body(...)):
+    ev = _event(event_id, p)
+    plan_id = str(body.get("plan", ""))
+    if plan_id not in plans.PLAN_IDS:
+        raise HTTPException(400, "Ese plan no existe")
+    if p["role"] == "user":
+        current = store.plan_of(ev)["id"]
+        if plan_id == "gratis":
+            if current != "gratis":
+                raise ApiError(400, "Esta invitación ya tiene un plan de pago", "plan_lower")
+            return {**store.summary(ev), "wallet": users.public(users.get(p["uid"]))["wallet"]}
+        if not store.is_expired(ev) and plans.rank(current) > plans.rank(plan_id):
+            raise ApiError(400, "Esta invitación ya tiene un plan superior vigente", "plan_lower")
+        if not users.consume_credit(p["uid"], plan_id):
+            raise ApiError(402, f"No tienes créditos del plan {plans.get(plan_id)['name']}. Cómpralo para aplicarlo.", "no_credit")
+    ev = store.apply_plan(event_id, plan_id)
+    out = store.summary(ev)
+    if p["role"] == "user":
+        out["wallet"] = users.public(users.get(p["uid"]))["wallet"]
+    return out
+
+
+@app.post("/api/events/{event_id}/upload")
+async def upload(event_id: str, request: Request, uid: str, idx: int, total: int, name: str, p: dict = User):
     """One piece of a file (raw body). On the last piece the file is stored and, if needed, converted."""
-    _event(event_id)
+    ev = _event(event_id, p)
     k = media.kind_of(name)
     if not k:
         raise HTTPException(400, "Tipo de archivo no permitido (usa imágenes, MP3 o videos)")
+    if p["role"] != "admin":
+        _editable(ev, p)
+        plan = store.plan_of(ev)
+        if k[0] == "video":
+            if not plan["video"]:
+                raise ApiError(403, f"El plan {plan['name']} no incluye video. Mejora el plan para subirlo.", "limit_video")
+            if (total - 1) * 4 >= plan["video_mb"]:      # smallest size a file of `total` 4 MB pieces can have
+                raise ApiError(403, f"El video supera los {plan['video_mb']} MB de tu plan {plan['name']}.", "limit_video")
+        if k[0] == "audio" and not plan["audio"]:
+            raise ApiError(403, f"El plan {plan['name']} no incluye música. Mejora el plan para subirla.", "limit_audio")
     data = await request.body()
     if len(data) > CHUNK_MAX:
         raise HTTPException(413, "Parte demasiado grande")
@@ -197,11 +412,45 @@ async def upload(event_id: str, request: Request, uid: str, idx: int, total: int
         raise HTTPException(400, str(e))
 
 
-@app.get("/api/events/{event_id}/media-status", dependencies=admin)
-def media_status(event_id: str, file: str):
+@app.get("/api/events/{event_id}/media-status")
+def media_status(event_id: str, file: str, p: dict = User):
+    _event(event_id, p)
     if not re.fullmatch(r"[\w.-]+", file):
         raise HTTPException(400, "Archivo inválido")
     return media.status(event_id, file)
+
+
+# ---------- RSVP ----------
+
+@app.get("/api/events/{event_id}/rsvp")
+def event_rsvp(event_id: str, p: dict = User):
+    ev = _event(event_id, p)
+    data = rsvp.items(event_id)
+    yes = [r for r in data if r.get("attending")]
+    summary = {"yes": len(yes), "no": len(data) - len(yes), "seats_yes": sum(int(r.get("seats", 0)) for r in yes), "total": len(data)}
+    if p["role"] != "admin" and not store.plan_of(ev)["rsvp_panel"]:
+        return {"summary": summary, "items": [], "locked": True}
+    return {"summary": summary, "items": [rsvp.public_row(r) for r in sorted(data, key=lambda r: r["at"], reverse=True)], "locked": False}
+
+
+def _csv_cell(v) -> str:
+    v = str(v)
+    return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v      # no formulas when opened in Excel
+
+
+@app.get("/api/events/{event_id}/rsvp.csv")
+def event_rsvp_csv(event_id: str, p: dict = User):
+    ev = _event(event_id, p)
+    if p["role"] != "admin" and not store.plan_of(ev)["rsvp_export"]:
+        raise ApiError(403, "La exportación a Excel es del plan Pro.", "plan")
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["Nombre", "Asiste", "Cupos", "Nota", "Fecha"])
+    for r in sorted(rsvp.items(event_id), key=lambda r: r["at"]):
+        w.writerow([_csv_cell(r["name"]), "Sí" if r["attending"] else "No", r["seats"], _csv_cell(r.get("note", "")),
+                    time.strftime("%Y-%m-%d %H:%M", time.localtime(r["at"]))])
+    return Response("﻿" + out.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="confirmaciones-{ev["slug"]}.csv"'})
 
 
 # ---------- Public ----------
@@ -218,7 +467,7 @@ def media_file(event_id: str, file: str):
 def og_image(slug: str, key: str):
     """Link preview: the envelope with the guest's name (generated once per change, then cached)."""
     ev = store.by_slug(slug)
-    if not ev:
+    if not ev or store.is_expired(ev):
         raise HTTPException(404)
     guest = None if key == "_" else _guest(ev, key)
     if key != "_" and not guest:
@@ -227,12 +476,47 @@ def og_image(slug: str, key: str):
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
 
 
-@app.get("/api/i/{slug}")
-def public_config(slug: str):
+def _live(slug: str) -> dict:
     ev = store.by_slug(slug)
     if not ev:
         raise HTTPException(404, "No existe esa invitación")
-    return JSONResponse(ev["config"], headers={"Cache-Control": "no-cache"})
+    if store.is_expired(ev):
+        raise ApiError(410, "Esta invitación ya terminó su ciclo", "expired")
+    return ev
+
+
+@app.get("/api/i/{slug}")
+def public_config(slug: str):
+    ev = _live(slug)
+    return JSONResponse({**ev["config"], "_plan": {"brand": bool(store.plan_of(ev)["brand"])}}, headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/i/{slug}/rsvp")
+def public_rsvp(slug: str, request: Request, body: dict = Body(...)):
+    ev = _live(slug)
+    ip = auth.client_ip(request)
+    if not auth.rate_hit("rsvp", f"{ev['id']}|{ip}", 10, 3600):
+        raise ApiError(429, "Ya enviaste varias respuestas. Intenta de nuevo más tarde.", "rate_limit")
+    guest_slug = str(body.get("guest") or "")
+    guest = _guest(ev, guest_slug) if guest_slug else None
+    if guest_slug and not guest:
+        raise HTTPException(404, "No encontramos tu invitación")
+    name = str((guest or {}).get("name") or "").strip() if guest else str(body.get("name") or "").strip()
+    if not guest and not 1 <= len(name) <= 60:
+        raise HTTPException(400, "Escribe tu nombre (máximo 60 letras)")
+    name = name[:60] or guest_slug
+    attending = body.get("attending")
+    if not isinstance(attending, bool):
+        raise HTTPException(400, "Indica si asistirás")
+    try:
+        seats = int(body.get("seats", 1 if attending else 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Número de cupos inválido")
+    if not 0 <= seats <= 20:
+        raise HTTPException(400, "Los cupos van de 0 a 20")
+    row = rsvp.submit(ev["id"], guest=guest_slug, name=name, attending=attending, seats=seats,
+                      note=str(body.get("note") or "").strip()[:200], ip_hash=auth.ip_hash(ip))
+    return {"ok": True, "attending": row["attending"], "seats": row["seats"]}
 
 
 def _guest(ev: dict, guest_slug: str):
@@ -248,11 +532,17 @@ def invitation_redirect(slug: str):
     return RedirectResponse(f"/{slug}/", 301)
 
 
+def _gone() -> HTMLResponse:
+    return HTMLResponse(pages.expired_page(), 410)
+
+
 @app.get("/{slug}/", response_class=HTMLResponse)
 def invitation(slug: str):
     ev = store.by_slug(slug)
     if not ev:
         return HTMLResponse(pages.not_found_page(), 404)
+    if store.is_expired(ev):
+        return _gone()
     return HTMLResponse(pages.invitation_page(ev), headers={"Cache-Control": "no-cache"})
 
 
@@ -267,6 +557,8 @@ def guest_invitation(slug: str, guest_slug: str):
     g = ev and _guest(ev, guest_slug)
     if not ev:
         return HTMLResponse(pages.not_found_page(), 404)
+    if store.is_expired(ev):
+        return _gone()
     if not g:                                   # a mistyped guest link still opens the general invitation
         return RedirectResponse(f"/{slug}/", 302)
     return HTMLResponse(pages.invitation_page(ev, g), headers={"Cache-Control": "no-cache"})

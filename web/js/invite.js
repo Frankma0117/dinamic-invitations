@@ -43,7 +43,9 @@ function render(raw, { replay = false, as } = {}) {
   sfx.configure(cfg.sounds);
   const sound = name => sfx.play(name);
   music = createMusic(cfg.music);
-  const ctx = { guest: name, seats: Number(guest?.seats) || 0, decor: theme.decor, music };
+  const ctx = { guest: name, seats: Number(guest?.seats) || 0, decor: theme.decor, music,
+    preview: PREVIEW, slug: document.querySelector('meta[name="event"]')?.content || '',
+    guestSlug: guest?.slug || document.querySelector('meta[name="guest-slug"]')?.content || '', brand: !!raw?._plan?.brand };
   app.replaceChildren(renderInvitation(cfg, ctx));
   window.scrollTo(0, 0);
 

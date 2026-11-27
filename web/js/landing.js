@@ -1,0 +1,145 @@
+// Landing: nav, plantillas, planes (desde /api/plans con respaldo), FAQ JSON-LD, revelado.
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cop = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
+
+// Colores tomados de THEMES (js/themes.js): p=papel, e=sobre, ei=interior, s=sello, bg=fondo.
+const TEMPLATES = [
+  { id: 'grado', cat: 'Grados', name: 'Fiesta de grado', desc: 'Azul noche y dorado, con birretes y destellos.', c: { bg: '#0b1734', p: '#10224a', e: '#24407f', ei: '#172d61', s: '#c79a3a' } },
+  { id: 'prom', cat: 'Grados', name: 'Prom botánico con video', desc: 'Crema y verde eucalipto; el video sale del sobre.', c: { bg: '#ece6d8', p: '#f5f0e4', e: '#2f4a39', ei: '#233a2c', s: '#b8955a' } },
+  { id: 'boda', cat: 'Bodas', name: 'Boda elegante', desc: 'Papel crema, letra serif y corazón dibujado a mano.', c: { bg: '#efe6d6', p: '#f9f3e7', e: '#e9dcc4', ei: '#d6c3a2', s: '#9b2f3b' } },
+  { id: 'quince', cat: 'XV', name: 'Quince años', desc: 'Noche de gala: negro y dorado con brillos.', c: { bg: '#0a0a0a', p: '#141312', e: '#1c1b19', ei: '#111111', s: '#b8902f' } },
+  { id: 'cumpleanos', cat: 'Infantil', name: 'Cumpleaños infantil', desc: 'Colores pastel, globos y confeti.', c: { bg: '#fff4dc', p: '#fffaf0', e: '#ffd36e', ei: '#ffbe3d', s: '#ff7f9f' } },
+  { id: 'babyshower', cat: 'Infantil', name: 'Baby shower', desc: 'Rosa empolvado con flores en acuarela.', c: { bg: '#f6e4e2', p: '#fdf5f3', e: '#f0d2d0', ei: '#e5bcbc', s: '#b4606f' } },
+  { id: 'corporativo', cat: 'Empresa', name: 'Evento corporativo', desc: 'Moderno minimalista, blanco y negro.', c: { bg: '#f2f2f0', p: '#ffffff', e: '#ffffff', ei: '#e9e9e9', s: '#141414' } },
+  { id: 'blanco', cat: 'Bodas', name: 'En blanco', desc: 'Empieza desde cero con el tema crema.', c: { bg: '#efe6d6', p: '#f9f3e7', e: '#e9dcc4', ei: '#d6c3a2', s: '#9b2f3b' } },
+];
+const CATS = ['Todas', 'Bodas', 'XV', 'Grados', 'Infantil', 'Empresa'];
+
+const FALLBACK = {
+  currency: 'COP',
+  plans: [
+    { id: 'gratis', name: 'Gratis', price: 0, tagline: 'Para probar tu primera invitación', max_guests: 15, days: 30, video_mb: 0, rsvp_panel: false, rsvp_export: false, custom_slug: false, brand: true,
+      features: ['Hasta 15 invitados con enlace propio', 'Todas las plantillas y temas', 'Vigente 30 días', 'Conteo de confirmaciones', 'Lleva la marca «Hecho con Canix»'] },
+    { id: 'evento', name: 'Evento', price: 39900, tagline: 'Una invitación completa para tu celebración', max_guests: 100, days: 180, video_mb: 150, rsvp_panel: true, rsvp_export: false, custom_slug: true, brand: false,
+      features: ['Hasta 100 invitados con enlace propio', 'Video de hasta 150 MB y música', 'Sin marca de Canix', 'Lista completa de confirmaciones', 'Enlace personalizado', 'Vigente 6 meses'] },
+    { id: 'pro', name: 'Pro', price: 69900, tagline: 'Para bodas y eventos grandes', max_guests: 400, days: 365, video_mb: 600, rsvp_panel: true, rsvp_export: true, custom_slug: true, brand: false,
+      features: ['Hasta 400 invitados con enlace propio', 'Video de hasta 600 MB y música', 'Sin marca de Canix', 'Lista de confirmaciones y exportación a Excel (CSV)', 'Enlace personalizado', 'Vigente 1 año'] },
+  ],
+  packs: [
+    { id: 'evento-x3', name: 'Paquete 3 Evento', plan: 'evento', qty: 3, price: 99900, saving_pct: 17 },
+    { id: 'pro-x3', name: 'Paquete 3 Pro', plan: 'pro', qty: 3, price: 179900, saving_pct: 14 },
+    { id: 'pro-x10', name: 'Paquete 10 Pro', plan: 'pro', qty: 10, price: 489000, saving_pct: 30 },
+  ],
+  payments: { wompi: true },
+};
+const HOT = 'evento';
+
+async function loadPlans() {
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch('/api/plans', { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    clearTimeout(t);
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if (!d || !Array.isArray(d.plans) || !d.plans.length) throw new Error('vacío');
+    return d;
+  } catch { return FALLBACK; }
+}
+
+function renderPlans(d) {
+  const hot = d.plans.some((p) => p.id === HOT) ? HOT : d.plans[Math.min(1, d.plans.length - 1)].id;
+  $('#plans').innerHTML = d.plans.map((p) => `
+    <article class="plan rv${p.id === hot ? ' plan--hot' : ''}">
+      ${p.id === hot ? '<span class="plan__badge">Más elegido</span>' : ''}
+      <h3>${esc(p.name)}</h3>
+      <p class="plan__tag">${esc(p.tagline)}</p>
+      <p class="plan__price">${Number(p.price) ? cop(p.price) : 'Gratis'}</p>
+      <p class="plan__once">${Number(p.price) ? 'Pago único por invitación' : 'Sin tarjeta, sin vencimiento de cobro'}</p>
+      <ul>${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+      <a class="btn ${p.id === hot ? 'btn--primary' : 'btn--ghost'}" href="/panel?registro=1&plan=${encodeURIComponent(p.id)}">${Number(p.price) ? 'Elegir ' + esc(p.name) : 'Empezar gratis'}</a>
+    </article>`).join('');
+
+  const rows = [
+    ['Precio', (p) => (Number(p.price) ? cop(p.price) : 'Gratis')],
+    ['Invitados', (p) => (p.max_guests ? p.max_guests : 'Ilimitados')],
+    ['Vigencia', (p) => (p.days ? p.days + ' días' : '—')],
+  ];
+  $('#cmp').innerHTML = `<table><thead><tr><th scope="col"><span class="sr">Concepto</span></th>${d.plans.map((p) => `<th scope="col">${esc(p.name)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([l, f]) => `<tr><th scope="row" style="font-weight:400;text-align:left;color:var(--muted)">${l}</th>${d.plans.map((p) => `<td>${esc(f(p))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+
+  if (Array.isArray(d.packs) && d.packs.length) {
+    const nm = (id) => (d.plans.find((p) => p.id === id) || {}).name || id;
+    $('#packs').innerHTML = d.packs.map((k) => `
+      <article class="pack rv"><h4>${esc(k.name)}</h4><p>${esc(k.qty)} invitaciones · plan ${esc(nm(k.plan))}</p>
+        <p class="pack__p">${cop(k.price)}</p>
+        ${k.saving_pct ? `<span class="pack__s">Ahorras ${esc(k.saving_pct)} %</span>` : ''}
+        <p>Cada una cuesta ${cop(k.price / (k.qty || 1))}</p></article>`).join('');
+    $('#packs-box').hidden = false;
+  }
+  $('#pay-note').hidden = !(d.payments && d.payments.wompi === true);
+  observe();
+}
+
+function renderTemplates() {
+  $('#filters').innerHTML = CATS.map((c, i) => `<button type="button" class="chip" aria-pressed="${i === 0}" data-cat="${c}">${c}</button>`).join('');
+  $('#tpls').innerHTML = TEMPLATES.map((t) => `
+    <li class="tcard rv" data-cat="${t.cat}">
+      <div class="tcard__art" style="background:${t.c.bg}"><div class="mini" style="--e:${t.c.e};--ei:${t.c.ei};--s:${t.c.s};--p:${t.c.p}"><i></i></div></div>
+      <span class="tcard__tag">${t.cat}</span><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
+      <a class="btn btn--ghost" href="/demo-${t.id}/" target="_blank" rel="noopener">Ver demo<span class="sr"> de ${esc(t.name)} (se abre en otra pestaña)</span></a>
+    </li>`).join('');
+  $('#filters').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    document.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll('.tcard').forEach((c) => { c.hidden = !(b.dataset.cat === 'Todas' || c.dataset.cat === b.dataset.cat); });
+  });
+}
+
+function faqSchema() {
+  const items = [...document.querySelectorAll('#faq details')].map((d) => ({
+    '@type': 'Question', name: d.querySelector('summary').textContent.trim(),
+    acceptedAnswer: { '@type': 'Answer', text: d.querySelector('div').textContent.trim() },
+  }));
+  const s = document.createElement('script'); s.type = 'application/ld+json';
+  s.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items });
+  document.head.appendChild(s);
+}
+
+let io;
+function observe() {
+  if (!io) io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+  document.querySelectorAll('.rv:not(.in)').forEach((el) => io.observe(el));
+}
+
+function init() {
+  const nav = $('#nav'), burger = $('#burger'), menu = $('#menu');
+  const setMenu = (o) => { burger.setAttribute('aria-expanded', String(o)); burger.setAttribute('aria-label', o ? 'Cerrar menú' : 'Abrir menú'); menu.classList.toggle('is-open', o); };
+  burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+  menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('is-open')) { setMenu(false); burger.focus(); } });
+  addEventListener('scroll', () => nav.classList.toggle('is-stuck', scrollY > 8), { passive: true });
+  // menú oculto no debe ser enfocable en móvil
+  const mq = matchMedia('(max-width: 900px)');
+  const inert = () => { menu.inert = mq.matches && !menu.classList.contains('is-open'); };
+  new MutationObserver(inert).observe(menu, { attributes: true, attributeFilter: ['class'] });
+  mq.addEventListener('change', inert); inert();
+
+  const scene = $('#scene'), pause = $('#pause');
+  pause.addEventListener('click', () => {
+    const p = pause.getAttribute('aria-pressed') !== 'true';
+    pause.setAttribute('aria-pressed', String(p)); scene.classList.toggle('is-paused', p);
+    pause.textContent = p ? 'Reanudar animación' : 'Pausar animación';
+  });
+  $('#yr').textContent = new Date().getFullYear();
+
+  renderTemplates();
+  document.querySelectorAll('.steps li, .b, .faq details').forEach((el) => el.classList.add('rv'));
+  observe();
+  faqSchema();
+  renderPlans(FALLBACK); // pinta ya el respaldo; se reemplaza si la API responde
+  loadPlans().then((d) => { if (d !== FALLBACK) renderPlans(d); });
+  const cmp = $('#cmp-box'); if (matchMedia('(max-width: 640px)').matches) cmp.open = false;
+}
+init();

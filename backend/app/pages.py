@@ -59,7 +59,7 @@ def invitation_page(ev: dict | None, guest: dict | None = None) -> str:
             img and '<meta property="og:image:height" content="630">',
             img and f'<meta property="og:image:alt" content="{e("Invitación: " + event)}">',
             img and '<meta name="twitter:card" content="summary_large_image">',
-            '<meta name="robots" content="noindex">',
+            ev.get("owner") != "system" and '<meta name="robots" content="noindex">',     # sample invitations are indexable
         ]
     block = "<!-- og:start (generado por el servidor) -->\n" + "\n".join("  " + t for t in tags if t) + "\n  "
     return page[:start] + block + page[end:]
@@ -72,3 +72,12 @@ def not_found_page() -> str:
 h1{font-weight:400;font-size:1.8rem;margin:.3em 0}p{color:#7a6c5a}</style></head>
 <body><main><div style="font-size:3rem">💌</div><h1>No encontramos esta invitación</h1>
 <p>Revisa que el enlace esté completo o pídele a quien te invitó que te lo envíe de nuevo.</p></main></body></html>"""
+
+
+def expired_page() -> str:
+    return """<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invitación terminada</title><meta name="robots" content="noindex">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4efe6;color:#3b3328;font:17px/1.6 Georgia,serif;text-align:center;padding:24px}
+h1{font-weight:400;font-size:1.8rem;margin:.3em 0}p{color:#7a6c5a}</style></head>
+<body><main><div style="font-size:3rem">⌛</div><h1>Esta invitación ya terminó su ciclo</h1>
+<p>El evento ya pasó o el enlace dejó de estar activo. Si crees que es un error, escríbele a quien te invitó.</p></main></body></html>"""

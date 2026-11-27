@@ -10,6 +10,7 @@ import threading
 import time
 import unicodedata
 
+from . import plans, rsvp
 from .settings import EVENTS_DIR, MEDIA_DIR, RESERVED, WEB_DIR
 
 _lock = threading.Lock()
@@ -68,10 +69,12 @@ def by_slug(slug: str):
     return next((e for e in all_events() if e.get("slug") == slug), None)
 
 
-def _free_slug(wanted: str, own_id: str = "") -> str:
+def _free_slug(wanted: str, own_id: str = "", system: bool = False) -> str:
     base = slugify(wanted)
     if base in RESERVED:
         base += "-inv"
+    elif base.startswith("demo-") and not system:       # demo-* belongs to the sample invitations
+        base = "mi-" + base
     taken = {e["slug"] for e in all_events() if e["id"] != own_id}
     s, n = base, 2
     while s in taken:
@@ -87,14 +90,66 @@ def template_config(name: str) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-def create(title: str, template: str) -> dict:
+def create(title: str, template: str, owner: str = "admin") -> dict:
     with _lock:
         now = time.time()
         ev = {
             "id": secrets.token_hex(5), "title": (title or "Nueva invitación").strip()[:120],
             "slug": _free_slug(title or template), "template": template,
-            "created_at": now, "updated_at": now, "config": template_config(template),
+            "created_at": now, "updated_at": now, "config": template_config(template), "owner": owner,
         }
+        if owner == "admin":                       # the administrator has no limits and no expiry
+            ev.update(plan="pro", expires_at=None)
+        else:
+            ev.update(plan="gratis", expires_at=now + plans.get("gratis")["days"] * 86400)
+        _write(ev)
+        return ev
+
+
+def seed_demos() -> None:
+    """One sample invitation per template (owner 'system', plan pro, no expiry), shown on the public site."""
+    for key, label, _ in TEMPLATES:
+        if key == "blanco":
+            continue
+        slug = f"demo-{key}"
+        with _lock:
+            if any(e.get("slug") == slug for e in all_events()):
+                continue
+            now = time.time()
+            _write({"id": secrets.token_hex(5), "title": f"Demo: {label}", "slug": slug, "template": key,
+                    "created_at": now, "updated_at": now, "config": template_config(key),
+                    "owner": "system", "plan": "pro", "expires_at": None})
+
+
+def owner_of(ev: dict) -> str:
+    return ev.get("owner") or "admin"
+
+
+def plan_of(ev: dict) -> dict:
+    """Plan of an invitation. Old ones (no field) count as pro."""
+    return plans.get(ev.get("plan") or "pro") or plans.get("pro")
+
+
+def is_expired(ev: dict) -> bool:
+    exp = ev.get("expires_at")
+    return bool(exp) and exp < time.time()
+
+
+def apply_plan(event_id: str, plan_id: str) -> dict:
+    """Set the plan; the new period starts now, or at the current expiry when renewing the same plan."""
+    plan = plans.get(plan_id)
+    with _lock:
+        ev = get(event_id)
+        if not ev or not plan:
+            raise KeyError(event_id)
+        now = time.time()
+        start = now
+        if ev.get("plan") == plan_id and (ev.get("expires_at") or 0) > now:
+            start = ev["expires_at"]
+        ev["plan"] = plan_id
+        ev["expires_at"] = start + plan["days"] * 86400
+        ev.setdefault("plan_history", []).append({"plan": plan_id, "at": now, "expires_at": ev["expires_at"]})
+        ev["updated_at"] = now
         _write(ev)
         return ev
 
@@ -109,13 +164,13 @@ def save(event_id: str, *, config=None, title=None, slug=None) -> dict:
         if title is not None:
             ev["title"] = str(title).strip()[:120] or ev["title"]
         if slug is not None and slugify(slug) != ev["slug"]:
-            ev["slug"] = _free_slug(slug, own_id=event_id)
+            ev["slug"] = _free_slug(slug, own_id=event_id, system=owner_of(ev) == "system")
         ev["updated_at"] = time.time()
         _write(ev)
         return ev
 
 
-def duplicate(event_id: str) -> dict:
+def duplicate(event_id: str, owner: str = "admin") -> dict:
     src = get(event_id)
     if not src:
         raise KeyError(event_id)
@@ -123,6 +178,12 @@ def duplicate(event_id: str) -> dict:
         now = time.time()
         ev = {**src, "id": secrets.token_hex(5), "title": f"{src['title']} (copia)",
               "slug": _free_slug(src["slug"] + "-copia"), "created_at": now, "updated_at": now}
+        ev.pop("plan_history", None)
+        ev["owner"] = owner
+        if owner == "admin":
+            ev.update(plan="pro", expires_at=None)
+        else:                                       # a copy never inherits a paid plan
+            ev.update(plan="gratis", expires_at=now + plans.get("gratis")["days"] * 86400)
         # The copy points to its own files: copy the folder and rewrite /media/<old>/ → /media/<new>/.
         old, new = MEDIA_DIR / src["id"], MEDIA_DIR / ev["id"]
         if old.exists():
@@ -137,10 +198,21 @@ def delete(event_id: str) -> None:
         p = _path(event_id)
         if p and p.exists():
             p.unlink()
+        rsvp.delete(event_id)
         for base in (MEDIA_DIR, MEDIA_DIR.parent / "og"):     # its files and its preview images
             folder = base / event_id
             if _path(event_id) and folder.exists() and folder.parent == base:   # never outside those folders
                 shutil.rmtree(folder)
+
+
+def plan_fields(ev: dict) -> dict:
+    plan = plan_of(ev)
+    exp = ev.get("expires_at")
+    return {
+        "plan": plan["id"], "plan_name": plan["name"], "expires_at": exp,
+        "days_left": max(0, -(-int(exp - time.time()) // 86400)) if exp else None,
+        "expired": is_expired(ev), "limits": plans.limits(plan),
+    }
 
 
 def summary(ev: dict) -> dict:
@@ -155,5 +227,6 @@ def summary(ev: dict) -> dict:
         "date": (c.get("event") or {}).get("date", ""), "time": (c.get("event") or {}).get("time", ""),
         "theme": (c.get("theme") or {}).get("preset", "crema"), "guests": len(c.get("guests") or []),
         "cover": cover if not str(cover).startswith("data:") else "",
+        "owner": owner_of(ev), **plan_fields(ev), "rsvp": rsvp.counts(ev["id"]),
         "has_video": media.get("kind") == "video" and bool((media.get("video") or {}).get("src") or (media.get("video") or {}).get("url")),
     }

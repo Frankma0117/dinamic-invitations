@@ -1,7 +1,7 @@
 // Talking to the server from the panel and the editor.
 
 export class ApiError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  constructor(status, message, code = '') { super(message); this.status = status; this.code = code; }
 }
 
 export async function api(path, { method = 'GET', body } = {}) {
@@ -10,12 +10,12 @@ export async function api(path, { method = 'GET', body } = {}) {
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  if (res.status === 401 && !path.endsWith('/login') && location.pathname !== '/panel') {
+  if (res.status === 401 && !path.endsWith('/login') && !/^\/panel\/?$/.test(location.pathname)) {
     location.href = '/panel';                   // session expired inside the editor: back to sign in
     throw new ApiError(401, 'Inicia sesión');
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.detail || 'Algo salió mal. Inténtalo de nuevo.');
+  if (!res.ok) throw new ApiError(res.status, typeof data.detail === 'string' ? data.detail : 'Algo salió mal. Inténtalo de nuevo.', data.code || '');
   return data;
 }
 
@@ -37,7 +37,7 @@ export async function uploadFile(eventId, file, name, onProgress = () => {}) {
     for (;;) {
       const r = await fetch(`/api/events/${eventId}/upload?${q}`, { method: 'POST', body: part, credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' } }).catch(() => null);
       if (r && r.ok) { res = await r.json(); break; }
-      if (r && r.status < 500 && r.status !== 429) throw new ApiError(r.status, (await r.json().catch(() => ({}))).detail || 'No se pudo subir el archivo');
+      if (r && r.status < 500 && r.status !== 429) { const d = await r.json().catch(() => ({})); throw new ApiError(r.status, d.detail || 'No se pudo subir el archivo', d.code || ''); }
       if (++tries > 3) throw new ApiError(0, 'Se cortó la conexión subiendo el archivo. Inténtalo de nuevo.');
       await sleep(1500 * tries);                // weak signal: retry the same piece
     }

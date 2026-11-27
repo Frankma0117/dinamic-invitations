@@ -29,6 +29,21 @@ function toast(msg, ms = 2600) {
   t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
+// Plan limits (limit_*, expired, plan, no_credit): a clear notice with a way to the plans. Local changes stay in memory.
+let planNoteTimer;
+function planNotice(e) {
+  const code = e?.code || '';
+  if (!/^(limit_|expired$|plan$|no_credit$)/.test(code)) return false;
+  document.querySelector('.plan-note')?.remove();
+  const box = h('div', { class: 'plan-note', role: 'alert' },
+    h('span', null, e.message || 'Tu plan no permite esto.'),
+    h('a', { class: 'btn sm primary', href: '/panel?planes=1' }, 'Ver planes'),
+    h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Cerrar aviso', onclick: () => box.remove() }, '✕'));
+  document.body.append(box);
+  clearTimeout(planNoteTimer); planNoteTimer = setTimeout(() => box.remove(), 20000);
+  return true;
+}
+const slugLocked = () => ev.limits && ev.limits.custom_slug === false;
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 function download(name, text, type = 'application/json') {
   const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
@@ -80,7 +95,8 @@ const saveNow = (extra = {}) => {
       if (slugChanged) { renderTop(); render(); }
     } catch (e) {
       if (e.status === 409) { stale(); return; }
-      setStatus('No se guardó: ' + e.message, 'err');
+      if (planNotice(e)) setStatus('No se guardó: revisa tu plan (tus cambios siguen aquí)', 'err');
+      else setStatus('No se guardó: ' + e.message, 'err');
     }
   });
   return saving;
@@ -247,7 +263,7 @@ async function uploadTo(key, file, name, onDone) {
     return r;
   } catch (e) {
     uploads.delete(key);
-    toast(e.message, 6000);
+    if (!planNotice(e)) toast(e.message, 6000);
     render();
     return null;
   }
@@ -394,7 +410,7 @@ function contentTab() {
       try {
         const r = await uploadFile(EVENT_ID, dataUriToBlob(await compressImage(f, { max: 2000 })), 'foto.jpg');
         imgs.push({ src: r.url, alt: '' });
-      } catch (e) { toast(e.message); }
+      } catch (e) { if (!planNotice(e)) toast(e.message); }
     }
     toast('Fotos agregadas ✓');
     changed({ rebuild: true });
@@ -683,7 +699,7 @@ function waPreview(guest = null) {
 let previewGuest = '';
 function shareTab() {
   const m = cfg.meta;
-  const slugIn = h('input', { type: 'text', value: ev.slug, 'aria-label': 'Dirección', onchange: e => saveNow({ slug: e.target.value }) });
+  const slugIn = h('input', { type: 'text', value: ev.slug, 'aria-label': 'Dirección', disabled: slugLocked() || null, title: slugLocked() ? 'Tu plan no permite personalizar la dirección' : null, onchange: e => saveNow({ slug: e.target.value }).then(() => { e.target.value = ev.slug; }) });
   return page('Compartir', 'La dirección de la invitación y cómo se ve el enlace al pegarlo en WhatsApp.',
     card({ icon: '🔗', title: 'Enlace general' },
       h('div', { class: 'link-box' }, h('input', { type: 'text', readonly: true, value: eventLink(), onclick: e => e.target.select() }),
@@ -692,7 +708,8 @@ function shareTab() {
         h('a', { class: 'btn sm wa', href: waLink('', eventLink()), target: '_blank', rel: 'noopener' }, 'Enviar por WhatsApp'),
         h('a', { class: 'btn sm', href: eventLink(), target: '_blank', rel: 'noopener' }, svg(I.open), 'Abrir'),
         h('button', { class: 'btn sm', type: 'button', onclick: () => setTab('guests') }, '👥 Enlaces por invitado')),
-      h('label', { class: 'field' }, h('span', null, 'Dirección'), h('div', { style: { display: 'flex', 'align-items': 'center', gap: '4px' } }, h('span', { class: 'muted' }, `${location.host}/`), slugIn)),
+      h('label', { class: 'field' }, h('span', null, slugLocked() ? '🔒 Dirección' : 'Dirección'), h('div', { style: { display: 'flex', 'align-items': 'center', gap: '4px' } }, h('span', { class: 'muted' }, `${location.host}/`), slugIn)),
+      slugLocked() && h('p', { class: 'hint' }, '🔒 Personalizar la dirección está disponible en planes de pago. ', h('a', { href: '/panel?planes=1' }, 'Ver planes')),
       hint('Solo letras, números y guiones. Si la cambias, los enlaces que ya enviaste dejan de funcionar.')),
     card({ icon: '💬', title: 'Cómo se ve en WhatsApp', sub: 'Al pegar el enlace en un chat' },
       cfg.guests.length > 0 && h('select', { 'aria-label': 'Ver la vista previa de', onchange: e => { previewGuest = e.target.value; render(); } },
@@ -793,7 +810,7 @@ async function boot() {
   let data;
   try { data = await api(`/api/events/${EVENT_ID}`); }
   catch (e) { panel.replaceChildren(h('p', null, e.message, ' ', h('a', { href: '/panel' }, 'Volver al panel'))); return; }
-  ev = { title: data.title, slug: data.slug, updated: data.updated_at };
+  ev = { title: data.title, slug: data.slug, updated: data.updated_at, plan: data.plan, limits: data.limits || null, expired: !!data.expired };
   cfg = normalize(data.config);
   fixSlugs(cfg.guests);
   document.title = `${ev.title} · Editor`;

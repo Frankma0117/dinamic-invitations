@@ -110,11 +110,29 @@ const BUILD = {
   rsvp(s, cfg, ctx) {
     if (!filled(s.phone)) return null;
     let nameInput = null;
+    const key = `rsvp:${ctx.slug || ''}:${ctx.guestSlug || ''}`;
+    const note = h('p', { class: 'rsvp-ok', role: 'status', 'aria-live': 'polite' });
+    const remembered = (() => { try { return localStorage.getItem(key); } catch { return null; } })();
+    const showDone = yes => { note.textContent = 'Respuesta registrada ✓' + (yes ? '' : ' · Puedes cambiarla cuando quieras'); note.classList.add('on'); };
+    if (remembered) { note.textContent = `Ya respondiste (${remembered === 'yes' ? 'asistirás' : 'no asistirás'}) ✓ · Puedes cambiarla`; note.classList.add('on'); }
+    // Registers the answer on the server; it never blocks or breaks opening WhatsApp.
+    const record = (yes, name) => {
+      if (ctx.preview || !ctx.slug) return;
+      fetch(`/api/i/${encodeURIComponent(ctx.slug)}/rsvp`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guest: ctx.guestSlug || '', name, attending: yes, seats: ctx.seats || undefined }),
+      }).then(r => {
+        if (!r.ok) return;
+        try { localStorage.setItem(key, yes ? 'yes' : 'no'); } catch { /* private mode */ }
+        showDone(yes);
+      }).catch(() => {});
+    };
     const send = yes => {
       const name = ctx.guest || nameInput?.value.trim();
       if (!name) { nameInput.focus(); nameInput.classList.add('shake'); setTimeout(() => nameInput.classList.remove('shake'), 500); return; }
       const msg = fillTemplate(yes ? s.yesMessage : s.noMessage, { nombre: name, evento: eventName(cfg) });
       window.open(waLink(s.phone, msg), '_blank', 'noopener');
+      try { record(yes, name); } catch { /* ignore */ }
     };
     if (!ctx.guest) nameInput = h('input', { class: 'input', type: 'text', placeholder: 'Escribe tu nombre', 'aria-label': 'Tu nombre', autocomplete: 'name', maxlength: '60' });
     return sec('rsvp', s.title,
@@ -125,6 +143,7 @@ const BUILD = {
         h('button', { class: 'btn solid', type: 'button', onclick: () => send(true) }, icon('wa'), s.yesLabel || 'Asistiré'),
         s.twoButtons && h('button', { class: 'btn', type: 'button', onclick: () => send(false) }, s.noLabel || 'No podré asistir'),
       ),
+      note,
     );
   },
 
@@ -210,5 +229,6 @@ export function renderInvitation(cfg, ctx) {
   return h('main', { class: 'invite' }, h('article', { class: 'card' },
     art && h('div', { class: 'corner tl', 'aria-hidden': 'true', svg: art }),
     art && h('div', { class: 'corner br', 'aria-hidden': 'true', svg: art }),
-    parts));
+    parts,
+    ctx.brand && h('footer', { class: 'brand-foot' }, h('a', { href: 'https://invitaciones.cania.app', target: '_blank', rel: 'noopener' }, 'Hecho con ♥ en Invitaciones · cania.app'))));
 }
