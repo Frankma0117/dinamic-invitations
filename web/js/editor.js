@@ -52,8 +52,33 @@ function download(name, text, type = 'application/json') {
 const eventLink = () => `${location.origin}/${ev.slug}/`;
 const guestLink = g => `${eventLink()}${g.slug}/`;
 const shortLink = url => url.replace(/^https?:\/\//, '');
+/** Own dialogs (replace confirm()/prompt()). */
+function askDialog(build) {
+  return new Promise(resolve => {
+    const d = h('dialog', null);
+    const close = v => { d.close(); d.remove(); resolve(v); };
+    d.append(build(close));
+    d.addEventListener('cancel', e => { e.preventDefault(); close(false); });
+    document.body.append(d);
+    d.showModal();
+  });
+}
+const confirmDialog = (text, okLabel = 'Quitar') => askDialog(close => h('div', { class: 'dlg' },
+  h('p', { style: { margin: 0, 'font-weight': '600' } }, text),
+  h('div', { style: { display: 'flex', gap: '8px', 'justify-content': 'flex-end' } },
+    h('button', { class: 'btn', type: 'button', onclick: () => close(false) }, 'Cancelar'),
+    h('button', { class: 'btn danger', type: 'button', autofocus: true, onclick: () => close(true) }, okLabel))));
 async function copy(text, msg = 'Copiado') {
-  if (await copyText(text)) toast(msg); else prompt('Copia el texto:', text);
+  if (await copyText(text)) { toast(msg); return; }
+  askDialog(close => {
+    const input = h('input', { type: 'text', readonly: true, value: text, 'aria-label': 'Texto para copiar', onfocus: e => e.target.select() });
+    setTimeout(() => { input.focus(); input.select(); }, 0);
+    return h('div', { class: 'dlg' },
+      h('p', { style: { margin: 0, 'font-weight': '600' } }, 'Cópialo manualmente (Ctrl+C)'),
+      input,
+      h('div', { style: { display: 'flex', 'justify-content': 'flex-end' } },
+        h('button', { class: 'btn primary', type: 'button', onclick: () => close(true) }, 'Listo')));
+  });
 }
 const svg = (d, cls = '') => h('span', { class: cls, svg: `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>` });
 const I = {
@@ -614,7 +639,7 @@ function guestRow(g, i) {
     h('div', { style: { display: 'flex', gap: '6px', 'flex-wrap': 'wrap' } },
       h('button', { class: 'btn sm', type: 'button', onclick: () => showAs(g.slug) }, svg(I.play), 'Ver en la vista previa'),
       h('a', { class: 'btn sm', href: guestLink(g), target: '_blank', rel: 'noopener' }, svg(I.open), 'Abrir su enlace'),
-      h('button', { class: 'btn sm danger', type: 'button', onclick: () => { if (confirm(`¿Quitar a ${g.name}?`)) { cfg.guests.splice(i, 1); open.delete(id); changed({ rebuild: true }); } } }, svg(I.trash), 'Quitar')));
+      h('button', { class: 'btn sm danger', type: 'button', onclick: async () => { if (await confirmDialog(`¿Quitar a ${g.name}?`)) { cfg.guests.splice(i, 1); open.delete(id); changed({ rebuild: true }); } } }, svg(I.trash), 'Quitar')));
   return h('div', { class: `grow${isOpen ? ' open' : ''}`, 'data-up': key },
     h('div', { class: 'grow-main' },
       h('div', { class: 'g-thumb', style: g.image ? { 'background-image': `url("${g.image}")` } : null },
