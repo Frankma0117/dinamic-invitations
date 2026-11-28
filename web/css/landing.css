@@ -476,3 +476,9 @@ h1 em { animation: none; }
 .lacre { width: 110px; height: auto; display: block; margin: 0 auto 10px; }
 @media (prefers-reduced-motion: no-preference) { .lacre { animation: lacre-bob 3.6s var(--ease) infinite; } @keyframes lacre-bob { 50% { transform: translateY(-6px) rotate(-2deg); } } }
 .cta { text-align: center; }
+
+/* Botones transparentes (cristal) y fotos en todas las tarjetas de funciones */
+.btn--ghost { background: transparent; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+@media (hover: hover) { .btn--ghost:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
+.b--photo.b--wide, .b--photo.b--accent { background: linear-gradient(0deg, rgb(20 18 13 / .88), rgb(20 18 13 / .25) 70%), linear-gradient(160deg, rgb(47 93 80 / .35), transparent), var(--ph) center / cover; }
+.b--photo .b__ic { background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .32); box-shadow: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
