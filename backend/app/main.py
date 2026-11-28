@@ -19,7 +19,7 @@ from starlette.background import BackgroundTask
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import album, auth, media, ogimage, pages, payments, plans, reminders, rsvp, store, users
+from . import album, auth, media, ogimage, pages, payments, plans, reminders, rsvp, store, users, videos
 from .errors import ApiError
 from .settings import ALBUM_DIR, BASE_URL, CHUNK_MAX, MEDIA_DIR, PAY_WHATSAPP, RESERVED, WEB_DIR
 
@@ -386,6 +386,7 @@ def duplicate_event(event_id: str, p: dict = User):
 def delete_event(event_id: str, p: dict = User):
     _event(event_id, p)
     store.delete(event_id)
+    videos.clear(event_id)
     return {"ok": True}
 
 
@@ -543,6 +544,41 @@ def event_album_delete(event_id: str, photo_id: str, p: dict = User):
     if not album.remove(event_id, photo_id):
         raise HTTPException(404, "No existe esa foto")
     return {"ok": True}
+
+
+# ---------- Event video (panel) ----------
+
+def _video_event(event_id: str, p: dict) -> dict:
+    ev = _event(event_id, p)
+    if p["role"] != "admin" and not store.plan_of(ev).get("event_video"):
+        raise ApiError(403, "El video del evento está disponible desde el plan Evento.", "plan")
+    return ev
+
+
+@app.post("/api/events/{event_id}/video")
+async def event_video_start(event_id: str, p: dict = User):
+    ev = _video_event(event_id, p)
+    _editable(ev, p)
+    await asyncio.to_thread(videos.request, ev, store.plan_of(ev))
+    return await asyncio.to_thread(videos.status, event_id)
+
+
+@app.get("/api/events/{event_id}/video")
+async def event_video_status(event_id: str, p: dict = User):
+    _video_event(event_id, p)
+    return await asyncio.to_thread(videos.status, event_id)
+
+
+@app.get("/api/events/{event_id}/video/{name}")
+def event_video_file(event_id: str, name: str, download: int = 0, p: dict = User):
+    ev = _video_event(event_id, p)
+    path = videos.out_file(event_id, name)
+    if not path:
+        raise HTTPException(404, "Ese video todavía no está listo")
+    headers = {"Cache-Control": "private, no-cache"}
+    if download:
+        headers["Content-Disposition"] = f'attachment; filename="{ev["slug"]}-{name}"'
+    return FileResponse(path, media_type="image/jpeg" if name.endswith(".jpg") else "video/mp4", headers=headers)
 
 
 # ---------- Public ----------

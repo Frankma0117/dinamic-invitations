@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escenario del video</title>
+<style>
+  @font-face { font-family: 'Title'; src: url('fonts/CormorantGaramond-SemiBold.ttf'); font-weight: 600; }
+  @font-face { font-family: 'Script'; src: url('fonts/GreatVibes-Regular.ttf'); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  #stage { position: absolute; inset: 0; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'Title', Georgia, serif; }
+  .scene { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; }
+  .col { display: flex; flex-direction: column; align-items: center; text-align: center; width: var(--colw); gap: 34px; }
+  .pre { font-size: 40px; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); line-height: 1.3; }
+  .ttl { font-weight: 600; line-height: 1.04; text-wrap: balance; }
+  .nam { font-family: 'Script', cursive; color: var(--primary); line-height: 1.1; text-wrap: balance; }
+  .rule { display: flex; align-items: center; gap: 22px; width: 62%; color: var(--primary); }
+  .rule i { flex: 1; height: 2px; background: currentColor; opacity: .55; }
+  .rule b { width: 14px; height: 14px; background: currentColor; transform: rotate(45deg); }
+  .row { display: flex; align-items: center; justify-content: center; gap: 22px; width: fit-content; max-width: 100%; font-size: 52px; line-height: 1.2; text-wrap: balance; }
+  .row small { display: block; font-size: 38px; color: var(--muted); margin-top: 6px; }
+  .ic { flex: none; width: 54px; height: 54px; color: var(--primary); }
+  .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .bg-blur { position: absolute; inset: -80px; background-size: cover; background-position: center; filter: blur(46px) brightness(var(--dim)); }
+  .frame { position: relative; display: flex; flex-direction: column; background: var(--paper); padding: 20px; border-radius: 26px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .shot { position: relative; flex: 1; overflow: hidden; border-radius: 12px; }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; transform-origin: 50% 40%; }
+  .cap { height: 130px; display: flex; align-items: center; justify-content: center; font-family: 'Script', cursive; font-size: 72px; color: var(--primary); text-align: center; padding: 0 20px; white-space: nowrap; overflow: hidden; }
+  .count-n { font-size: 330px; font-weight: 600; line-height: .9; color: var(--primary); }
+  .count-t { font-size: 70px; letter-spacing: .08em; }
+  .brand { font-size: 36px; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+  .note { font-size: 66px; line-height: 1.2; text-wrap: balance; }
+  .sig { font-family: 'Script', cursive; font-size: 110px; color: var(--primary); line-height: 1.1; }
+  svg.env { width: 420px; height: auto; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="stage.js"></script>
+</body>
+</html>

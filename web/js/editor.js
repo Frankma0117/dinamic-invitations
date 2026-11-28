@@ -798,6 +798,77 @@ function notifyCard() {
         h('div', null, testBtn)]);
 }
 
+/* ---------- Video del evento ---------- */
+
+const vid = { data: null, error: '', busy: false, box: null, timer: 0, fmt: '9x16' };
+const VID_STEPS = [[0, 'En cola…'], [10, 'Preparando las escenas…'], [40, 'Grabando el video…'], [90, 'Terminando…']];
+
+function vidApply(data) { vid.data = data; vid.error = ''; vidDraw(); }
+
+async function vidLoad() {
+  clearTimeout(vid.timer);
+  if (!vid.box?.isConnected) return;
+  try { vidApply(await api(`/api/events/${EVENT_ID}/video`)); }
+  catch (e) { vid.error = e.message; vidDraw(); }
+  const active = ['queued', 'running'].includes(vid.data?.state);
+  if (active || vid.error) vid.timer = setTimeout(vidLoad, 3000);
+}
+
+async function vidStart() {
+  vid.busy = true; vid.error = ''; vidDraw();
+  try { await saveNow(); vidApply(await api(`/api/events/${EVENT_ID}/video`, { method: 'POST' })); vid.timer = setTimeout(vidLoad, 3000); }
+  catch (e) { vid.error = e.message; if (e.code === 'plan') toast(e.message, 4500); }
+  vid.busy = false; vidDraw();
+}
+
+function vidDraw() {
+  const box = vid.box;
+  if (!box?.isConnected) return;
+  const d = vid.data || { state: 'none', files: {} };
+  const active = d.state === 'queued' || d.state === 'running';
+  const files = d.files || {};
+  const has = Object.keys(files).length > 0;
+  const go = h('button', { class: `btn ${has ? 'sm' : 'primary'}`, type: 'button', disabled: vid.busy || active || null, onclick: vidStart },
+    svg('<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>'),
+    has ? 'Generar de nuevo' : d.state === 'error' ? 'Intentar de nuevo' : 'Generar video');
+  const kids = [];
+  if (vid.error) kids.push(h('p', { class: 'vid-error', role: 'alert' }, vid.error));
+  if (d.state === 'error' && d.error && !vid.error) kids.push(h('p', { class: 'vid-error', role: 'alert' }, d.error));
+  if (active) {
+    const step = [...VID_STEPS].reverse().find(([from]) => d.progress >= from)[1];
+    kids.push(h('div', { class: 'vid-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': d.progress || 0 },
+      h('i', { style: { width: `${Math.max(4, d.progress || 0)}%` } })),
+      h('p', { class: 'hint' }, `${step} ${d.progress || 0}%. Puede tardar unos minutos; puedes seguir editando.`));
+  }
+  if (has) {
+    const fmt = files[vid.fmt] ? vid.fmt : Object.keys(files)[0];
+    kids.push(h('div', { class: 'choices', role: 'radiogroup' }, [['9x16', 'Vertical (historias)'], ['16x9', 'Horizontal']].filter(([k]) => files[k]).map(([k, t]) =>
+        h('button', { type: 'button', class: `choice${fmt === k ? ' on' : ''}`, role: 'radio', 'aria-checked': String(fmt === k), onclick: () => { vid.fmt = k; vidDraw(); } }, t))),
+      h('video', { class: `vid-player f${fmt}`, controls: true, playsinline: true, preload: 'metadata', poster: d.poster ? `${d.poster}?v=${d.updated}` : null, src: `${files[fmt]}?v=${d.updated}`, 'aria-label': 'Vista previa del video' }),
+      h('div', { class: 'vid-actions' },
+        Object.entries(files).map(([k, u]) => h('a', { class: 'btn sm primary', href: `${u}?download=1`, download: `${ev.slug}-${k}.mp4` }, svg('<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>'), k === '9x16' ? 'Descargar vertical' : 'Descargar horizontal')),
+        go));
+  } else if (!active) {
+    kids.push(h('p', { class: 'hint' }, 'Un video de menos de un minuto con tu portada, las fotos de la invitación y del álbum, la fecha y el cierre. Se hace en formato vertical (historias y estados) y horizontal. Si aún no hay fotos, quedará con solo la portada y los datos.'),
+      h('div', null, go));
+  }
+  box.replaceChildren(...kids);
+}
+
+function videoCard() {
+  const locked = !!ev.limits && ev.limits.event_video === false;
+  vid.box = h('div', { class: 'vid-box' });
+  const icon = svg('<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>');
+  if (locked) {
+    vid.box.append(h('p', { class: 'hint' }, 'Disponible desde el plan Evento. ', h('a', { href: '/panel?planes=1' }, 'Mejorar plan')));
+  } else {
+    vid.data = null; vid.error = '';
+    vid.box.append(h('p', { class: 'hint' }, 'Cargando…'));
+    setTimeout(vidLoad, 30);
+  }
+  return card({ icon, title: 'Video del evento', sub: 'Un resumen listo para compartir' }, vid.box);
+}
+
 function shareTab() {
   const m = cfg.meta;
   const slugIn = h('input', { type: 'text', value: ev.slug, 'aria-label': 'Dirección', disabled: slugLocked() || null, title: slugLocked() ? 'Tu plan no permite personalizar la dirección' : null, onchange: e => saveNow({ slug: e.target.value }).then(() => { e.target.value = ev.slug; }) });
@@ -824,6 +895,7 @@ function shareTab() {
         : hint('Se dibuja sola con los colores, la letra y el sello de tu invitación, y con el nombre de cada invitado.'),
       field('Texto debajo (opcional)', 'meta.description', { placeholder: 'Toca para abrirla', help: 'El título dice "Nombre, tienes una invitación" (o "Tienes una invitación" en el enlace general).' })),
     albumCard(),
+    videoCard(),
     notifyCard(),
     card({ icon: '💾', title: 'Copia de seguridad' },
       h('div', null, h('button', { class: 'btn sm', type: 'button', onclick: () => download(`${ev.slug || 'invitacion'}.json`, JSON.stringify(cfg, null, 2)) }, '⬇️ Descargar copia (.json)'))),

@@ -15,6 +15,7 @@ USERS_DIR = DATA_DIR / "users"
 ORDERS_DIR = DATA_DIR / "orders"
 RSVP_DIR = DATA_DIR / "rsvp"
 ALBUM_DIR = DATA_DIR / "album"
+VIDEOS_DIR = DATA_DIR / "videos"
 
 FFMPEG = os.getenv("FFMPEG", "ffmpeg")
 FFPROBE = os.getenv("FFPROBE", "ffprobe")
@@ -38,5 +39,8 @@ CANIX_URL = os.getenv("CANIX_URL", "").rstrip("/")
 CANIX_KEY = os.getenv("CANIX_KEY", "")
 REMINDERS_FILE = DATA_DIR / "reminders.json"
 
-for d in (EVENTS_DIR, MEDIA_DIR, TMP_DIR, USERS_DIR, ORDERS_DIR, RSVP_DIR, ALBUM_DIR):
+# Event video service (side container that renders with Chromium + ffmpeg).
+VIDEO_URL = os.getenv("VIDEO_URL", "http://video:8001").rstrip("/")
+
+for d in (EVENTS_DIR, MEDIA_DIR, TMP_DIR, USERS_DIR, ORDERS_DIR, RSVP_DIR, ALBUM_DIR, VIDEOS_DIR):
     d.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,207 @@
+// Escenario del video del evento. Lo maneja el render: window.load(spec) -> window.ready -> window.stageAt(t) (determinista).
+// Escenas: portada, fotos (hasta 8, fundido lento), fecha/cuenta regresiva y cierre con el sobre (la mascota, siempre quieta).
+(() => {
+  const FADE = 1.3;            // fundido entre escenas
+  const PHOTO_SECONDS = 5.5;
+  const ICONS = {
+    calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  };
+
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const icon = name => { const s = el('span', 'ic'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; return s; };
+
+  function shade(hex, k) {              // k < 0 oscurece, k > 0 aclara
+    const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return hex;
+    const c = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
+    return '#' + c.map(v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k).toString(16).padStart(2, '0')).join('');
+  }
+
+  // Envuelve un nodo en un bloque que aparece despacio (opacidad + subida corta) en `at` segundos de la escena.
+  function reveal(scene, node, at, dur = 1.5, rise = 26) {
+    scene.reveals.push({ node, at, dur, rise });
+    node.style.opacity = '0';
+    return node;
+  }
+
+  function fit(node, maxLines, start, min = 44) {
+    let size = start;
+    node.style.fontSize = size + 'px';
+    while (size > min && (node.offsetHeight > size * 1.25 * maxLines || node.scrollWidth > node.clientWidth + 1)) {
+      size -= 4;
+      node.style.fontSize = size + 'px';
+    }
+  }
+
+  function envelopeSvg(th) {
+    const flap = shade(th.envelope, th.dark ? 0.12 : -0.08), inner = shade(th.envelope, th.dark ? -0.2 : -0.16);
+    const wrap = el('div');
+    wrap.innerHTML = `<svg class="env" viewBox="0 0 240 180" role="img" aria-label="Festix, el sobre">
+      <rect x="6" y="14" width="228" height="156" rx="14" fill="${inner}"/>
+      <path d="M6 30 120 110 234 30V158a12 12 0 0 1-12 12H18a12 12 0 0 1-12-12Z" fill="${th.envelope}"/>
+      <path d="M6 28a14 14 0 0 1 14-14h200a14 14 0 0 1 14 14L120 112Z" fill="${flap}"/>
+      <circle cx="120" cy="104" r="26" fill="${th.seal}"/>
+      <g transform="translate(106 90) scale(1.17)" fill="${th.sealInk}" stroke="${th.sealInk}" stroke-width="1.2" stroke-linejoin="round">${ICONS.heart}</g>
+    </svg>`;
+    return wrap.firstElementChild;
+  }
+
+  const S = { scenes: [], total: 0, posterAt: 1, root: null };
+
+  function addScene(cls, build) {
+    const scene = { node: el('section', 'scene ' + (cls || '')), reveals: [], kb: null, start: 0, end: 0 };
+    build(scene);
+    S.root.appendChild(scene.node);
+    S.scenes.push(scene);
+    return scene;
+  }
+
+  function cover(spec, land) {
+    return addScene('', sc => {
+      const col = el('div', 'col');
+      sc.node.appendChild(col);
+      if (spec.pretitle) col.appendChild(reveal(sc, el('div', 'pre', spec.pretitle), 0.6));
+      const ttl = el('div', 'ttl', spec.title); col.appendChild(reveal(sc, ttl, 1.2, 1.8));
+      if (spec.names) { const n = el('div', 'nam', spec.names); col.appendChild(reveal(sc, n, 2.2, 1.8)); sc.names = n; }
+      const rule = el('div', 'rule'); rule.append(el('i'), el('b'), el('i')); col.appendChild(reveal(sc, rule, 3.2, 1.2, 0));
+      const when = [spec.when, spec.time].filter(Boolean).join(' · ');
+      if (when) { const r = el('div', 'row'); r.append(icon('calendar'), el('span', '', when)); col.appendChild(reveal(sc, r, 3.8)); }
+      if (spec.venue) { const r = el('div', 'row'); r.append(icon('pin'), el('span', '', spec.venue)); col.appendChild(reveal(sc, r, 4.6)); }
+      sc.fits = () => { fit(ttl, 3, land ? 120 : 148, 60); if (sc.names) fit(sc.names, 2, land ? 120 : 150, 60); };
+    });
+  }
+
+  function photo(spec, p, land) {
+    return addScene('', sc => {
+      const bg = el('div', 'bg-blur');
+      bg.style.backgroundImage = `url("${p.url}")`;
+      const frame = el('div', 'frame');
+      frame.style.width = (land ? 1240 : 900) + 'px';
+      frame.style.height = (land ? 900 : 1260) + 'px';
+      const shot = el('div', 'shot'), img = el('img'); img.src = p.url; img.alt = p.caption || '';
+      shot.appendChild(img);
+      frame.appendChild(shot);
+      if (p.caption) frame.appendChild(el('div', 'cap', p.caption));
+      sc.node.append(bg, frame);
+      sc.kb = img;
+      sc.frame = reveal(sc, frame, 0.3, 1.6, 30);
+    });
+  }
+
+  function dateScene(spec) {
+    if (!spec.when && !spec.venue && spec.days_left == null) return null;
+    return addScene('', sc => {
+      const col = el('div', 'col');
+      sc.node.appendChild(col);
+      const d = spec.days_left;
+      if (d != null) {
+        if (d === 0) { col.appendChild(reveal(sc, el('div', 'ttl count-t', '¡Hoy es el gran día!'), 0.6)); }
+        else {
+          col.appendChild(reveal(sc, el('div', 'pre', d === 1 ? 'Falta' : 'Faltan'), 0.6));
+          col.appendChild(reveal(sc, el('div', 'count-n', String(d)), 1.2, 1.8));
+          col.appendChild(reveal(sc, el('div', 'count-t', d === 1 ? 'día' : 'días'), 2.0));
+        }
+        const rule = el('div', 'rule'); rule.append(el('i'), el('b'), el('i')); col.appendChild(reveal(sc, rule, 2.6, 1.2, 0));
+      } else {
+        col.appendChild(reveal(sc, el('div', 'nam', 'Te esperamos'), 0.6, 1.8));
+        sc.fits = () => fit(col.firstElementChild, 1, 140, 60);
+      }
+      let at = 3.0;
+      const row = (name, main, sub) => {
+        const r = el('div', 'row'), t = el('span');
+        t.appendChild(document.createTextNode(main));
+        if (sub) t.appendChild(el('small', '', sub));
+        r.append(icon(name), t);
+        col.appendChild(reveal(sc, r, at)); at += 0.8;
+      };
+      if (spec.when) row('calendar', spec.when);
+      if (spec.time) row('clock', spec.time);
+      if (spec.venue) row('pin', spec.venue, spec.address);
+    });
+  }
+
+  function closing(spec) {
+    return addScene('', sc => {
+      const col = el('div', 'col');
+      col.style.gap = '44px';
+      sc.node.appendChild(col);
+      col.appendChild(reveal(sc, envelopeSvg(spec.theme), 0.5, 1.8, 0));
+      if (spec.closing) { const n = el('div', 'note', spec.closing); col.appendChild(reveal(sc, n, 1.6)); }
+      if (spec.signature) { const g = el('div', 'sig', spec.signature); col.appendChild(reveal(sc, g, 2.4)); sc.fits = () => fit(g, 2, 110, 56); }
+      if (spec.brand) col.appendChild(reveal(sc, el('div', 'brand', 'Hecho con Festix'), 3.2, 1.4, 10));
+    });
+  }
+
+  function loadImage(url) {
+    return new Promise(res => {
+      const i = new Image();
+      i.onload = () => res(true);
+      i.onerror = () => res(false);
+      i.src = url;
+    });
+  }
+
+  window.ready = false;
+  window.load = async spec => {
+    const w = window.innerWidth, land = w > window.innerHeight, th = spec.theme;
+    const root = document.getElementById('stage');
+    root.innerHTML = '';
+    S.root = root; S.scenes = [];
+    const vars = {
+      '--bg': th.bg, '--paper': th.paper, '--ink': th.ink, '--primary': th.primary,
+      '--muted': `color-mix(in srgb, ${th.ink} 68%, ${th.bg})`, '--colw': (land ? 1500 : 940) + 'px', '--dim': th.dark ? 0.45 : 0.8,
+    };
+    for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+
+    await Promise.all([document.fonts.load('600 60px Title'), document.fonts.load('60px Script')]);
+    const photos = [];
+    for (const p of spec.photos || []) {
+      const url = '/f/' + p.src;
+      if (await loadImage(url)) photos.push({ url, caption: p.caption || '' });
+    }
+
+    cover(spec, land);
+    photos.forEach(p => photo(spec, p, land));
+    dateScene(spec);
+    closing(spec);
+
+    // Tiempos: cada escena se solapa FADE con la anterior; la portada y el cierre se quedan un poco más.
+    let t = 0;
+    S.scenes.forEach((sc, i) => {
+      const dur = i === 0 ? 8.5 : i === S.scenes.length - 1 ? 8 : sc.kb ? PHOTO_SECONDS : 8;
+      sc.start = t; sc.end = t + dur;
+      t = sc.end - FADE;
+    });
+    S.total = S.scenes[S.scenes.length - 1].end;
+    S.posterAt = 5.5;
+    window.total = S.total;
+    window.posterAt = S.posterAt;
+    S.scenes.forEach(sc => { sc.node.style.visibility = 'visible'; sc.node.style.opacity = '1'; sc.fits && sc.fits(); });
+    window.stageAt(0);
+    window.ready = true;
+  };
+
+  window.stageAt = t => {
+    const last = S.scenes.length - 1;
+    S.scenes.forEach((sc, i) => {
+      const inn = i === 0 ? ease(t / 0.9) : clamp((t - sc.start) / FADE);
+      const out = i === last ? 1 : clamp((sc.end - t) / FADE);
+      const o = Math.min(inn, out);
+      sc.node.style.opacity = String(o);
+      sc.node.style.visibility = o > 0 ? 'visible' : 'hidden';
+      if (o <= 0) return;
+      const local = t - sc.start;
+      for (const r of sc.reveals) {
+        const k = ease((local - r.at) / r.dur);
+        r.node.style.opacity = String(k);
+        r.node.style.transform = r.rise ? `translateY(${((1 - k) * r.rise).toFixed(2)}px)` : 'none';
+      }
+      if (sc.kb) sc.kb.style.transform = `scale(${(1 + 0.07 * clamp(local / (sc.end - sc.start))).toFixed(4)})`;
+    });
+  };
+})();
