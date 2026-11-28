@@ -2,6 +2,11 @@
 #   Desplegar/actualizar:  bash scripts/deploy.sh
 # El nginx del servidor publica https://invitaciones.cania.app → 127.0.0.1:5700. Nada más se expone.
 # El servicio `video` (Chromium + ffmpeg, solo red interna) lo usa web para generar el video del evento.
+# Variables nuevas (solo nombres; los valores van en .env, nunca en git):
+#   FAL_KEY  clave de fal.ai para la voz narrada (ElevenLabs, voz Chris) y la música del video (plan Pro). Sin ella el
+#            audio queda desactivado (la API responde 503) y el video sin audio sigue funcionando.
+#            `web` la lee de .env solo para saber si hay audio; `video` la recibe por `environment` (abajo).
+# Cachés de audio: data/voicecache/ (frases por sha256 y una pista de música por estilo; se reutilizan).
 # data/ (invitaciones, imágenes, videos, contraseña) vive fuera del contenedor y no va a git.
 
 name: invitaciones
@@ -35,6 +40,7 @@ services:
     environment:
       TZ: America/Bogota
       HOME: /tmp
+      FAL_KEY: ${FAL_KEY:-}
     volumes:
       - ./data:/data
       - ./web/assets:/web/assets:ro

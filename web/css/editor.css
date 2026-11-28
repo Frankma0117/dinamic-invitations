@@ -318,6 +318,10 @@ dialog::backdrop { background: rgba(25, 28, 25, .45); backdrop-filter: blur(3px)
 .vid-box { display: flex; flex-direction: column; gap: 12px; }
 .vid-box .hint { margin: 0; }
 .vid-error { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--danger-soft); color: var(--danger); font-size: .86rem; }
+.vid-warn { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: .86rem; }
+.vid-opts { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.vid-opts .switch { min-height: 36px; }
+.vid-opts .hint a { color: inherit; text-decoration: underline; }
 .vid-progress { height: 8px; border-radius: 99px; background: var(--line-2); overflow: hidden; }
 .vid-progress i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .6s ease; }
 .vid-player { display: block; width: 100%; max-height: 62vh; border-radius: 12px; background: #000; margin: 0 auto; }

@@ -165,21 +165,30 @@
       if (await loadImage(url)) photos.push({ url, caption: p.caption || '' });
     }
 
-    cover(spec, land);
-    photos.forEach(p => photo(spec, p, land));
-    dateScene(spec);
-    closing(spec);
+    cover(spec, land).kind = 'cover';
+    photos.forEach((p, i) => { const sc = photo(spec, p, land); sc.kind = 'photo'; sc.idx = i; });
+    const ds = dateScene(spec);
+    if (ds) ds.kind = 'date';
+    closing(spec).kind = 'closing';
 
     // Tiempos: cada escena se solapa FADE con la anterior; la portada y el cierre se quedan un poco más.
+    // Con voz narrada, spec.timing trae lo que necesita cada frase (arranque + frase + aire) y la escena se alarga si hace falta.
+    const need = sc => {
+      const tm = spec.timing;
+      if (!tm) return 0;
+      const v = sc.kind === 'photo' ? (tm.photo && tm.photo.length ? tm.photo[sc.idx % tm.photo.length] : 0) : tm[sc.kind];
+      return v > 0 ? v + FADE : 0;
+    };
     let t = 0;
     S.scenes.forEach((sc, i) => {
-      const dur = i === 0 ? 8.5 : i === S.scenes.length - 1 ? 8 : sc.kb ? PHOTO_SECONDS : 8;
+      const dur = Math.max(i === 0 ? 8.5 : i === S.scenes.length - 1 ? 8 : sc.kb ? PHOTO_SECONDS : 8, need(sc));
       sc.start = t; sc.end = t + dur;
       t = sc.end - FADE;
     });
     S.total = S.scenes[S.scenes.length - 1].end;
     S.posterAt = 5.5;
     window.total = S.total;
+    window.sceneList = S.scenes.map(sc => ({ kind: sc.kind, idx: sc.idx || 0, start: sc.start, end: sc.end }));
     window.posterAt = S.posterAt;
     S.scenes.forEach(sc => { sc.node.style.visibility = 'visible'; sc.node.style.opacity = '1'; sc.fits && sc.fits(); });
     window.stageAt(0);

@@ -15,11 +15,15 @@ from pathlib import Path
 
 from . import album, ogimage
 from .errors import ApiError
+from . import settings
 from .settings import DATA_DIR, VIDEO_URL, VIDEOS_DIR, WEB_DIR
+
+FAL_KEY = settings.FAL_KEY
 
 FORMATS = ("9x16", "16x9")
 MAX_PHOTOS = 8
 MAX_PER_DAY = 3
+MAX_AUDIO_PER_DAY = 2
 STALE_SECONDS = 45 * 60                 # an "active" job older than this is considered lost
 ACTIVE = ("queued", "running")
 _lock = threading.Lock()
@@ -43,14 +47,47 @@ def _tz(raw: str) -> timezone:
     return timezone(delta if m[1] == "+" else -delta)
 
 
+_UNITS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece",
+          "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés",
+          "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"]
+_TENS = {3: "treinta", 4: "cuarenta", 5: "cincuenta", 6: "sesenta", 7: "setenta", 8: "ochenta", 9: "noventa"}
+_HUNDREDS = {1: "ciento", 2: "doscientos", 3: "trescientos", 4: "cuatrocientos", 5: "quinientos", 6: "seiscientos",
+             7: "setecientos", 8: "ochocientos", 9: "novecientos"}
+
+
+def num_es(n: int) -> str:
+    """Spanish words for 0..999999 (dates and countdowns are read aloud, never as digits)."""
+    if n < 30:
+        return _UNITS[n]
+    if n < 100:
+        t, u = divmod(n, 10)
+        return _TENS[t] + (f" y {_UNITS[u]}" if u else "")
+    if n == 100:
+        return "cien"
+    if n < 1000:
+        h, r = divmod(n, 100)
+        return _HUNDREDS[h] + (f" {num_es(r)}" if r else "")
+    th, r = divmod(n, 1000)
+    return ("mil" if th == 1 else f"{num_es(th)} mil") + (f" {num_es(r)}" if r else "")
+
+
+def _count_es(n: int) -> str:
+    """Number before a masculine noun: un, veintiún, treinta y un."""
+    s = num_es(n)
+    if s.endswith("veintiuno"):
+        return s[:-9] + "veintiún"
+    return s[:-1] if s.endswith("uno") else s
+
+
 def _when(event: dict, now: datetime | None = None) -> dict:
     """Spanish date/time text and days left (None when the date is missing, invalid or past)."""
-    out = {"date": "", "time": "", "days_left": None}
+    out = {"date": "", "time": "", "days_left": None, "spoken": ""}
     try:
         d = datetime.strptime(event.get("date") or "", "%Y-%m-%d").date()
     except ValueError:
         return out
     out["date"] = f"{WEEKDAYS[d.weekday()]} {d.day} de {MONTHS[d.month - 1]} de {d.year}"
+    out["spoken"] = f"{WEEKDAYS[d.weekday()]} {'primero' if d.day == 1 else num_es(d.day)} de {MONTHS[d.month - 1]} de {num_es(d.year)}"
     m = re.fullmatch(r"(\d{1,2}):(\d{2})", event.get("time") or "")
     if m:
         hh, mm = int(m[1]), m[2]
@@ -86,7 +123,33 @@ def _is_dark(hex_color: str) -> bool:
     return (0.299 * r + 0.587 * g + 0.114 * b) < 110
 
 
-def build_spec(ev: dict, plan: dict, now: datetime | None = None) -> dict:
+PHOTO_LINES = ["Momentos que queremos compartir contigo.", "Recuerdos que hacen especial este día.",
+               "Gracias por ser parte de esta historia.", "Cada imagen guarda un pedacito de esta celebración."]
+
+
+def build_script(name: str, spoken_date: str, days_left: int | None, venue: str, n_photos: int) -> dict:
+    """One short spoken line per scene, from a template (no LLM). Only real event data; a missing date or venue drops its phrase.
+    Keys match the stage scenes: cover, photo (one line per photo), date, closing."""
+    name, venue = (name or "").strip().rstrip(".!?"), (venue or "").strip().rstrip(".!?")
+    cover = f"{name}. " if name else ""
+    cover += "Te invitamos a celebrar con nosotros" + (f", el {spoken_date}." if spoken_date else ".")
+    if days_left is None:
+        count = ""
+    elif days_left == 0:
+        count = "¡Hoy es el gran día!"
+    else:
+        n = min(days_left, 999999)
+        count = f"Falta un día." if n == 1 else f"Faltan {_count_es(n)} días."
+    place = f"Te esperamos en {venue}." if venue else ""
+    return {
+        "cover": cover,
+        "photo": [PHOTO_LINES[i % len(PHOTO_LINES)] for i in range(n_photos)],
+        "date": " ".join(x for x in (count, place) if x),
+        "closing": "Confirma tu asistencia desde la invitación. ¡Te esperamos!",
+    }
+
+
+def build_spec(ev: dict, plan: dict, now: datetime | None = None, audio: dict | None = None) -> dict:
     cfg = ev.get("config") or {}
     sec = cfg.get("sections") or {}
     event = cfg.get("event") or {}
@@ -115,7 +178,7 @@ def build_spec(ev: dict, plan: dict, now: datetime | None = None) -> dict:
         add(f"/album/{ev['id']}/{it['file']}", it.get("name", ""))
 
     closing = sec.get("closing") or {}
-    return {
+    spec = {
         "title": header.get("title") or ev.get("title") or "",
         "names": header.get("names") or "",
         "pretitle": header.get("pretitle") or "",
@@ -129,6 +192,13 @@ def build_spec(ev: dict, plan: dict, now: datetime | None = None) -> dict:
             "envelope": th["envelope"], "seal": th["seal"], "sealInk": th["sealInk"], "dark": _is_dark(th["bg"]),
         },
     }
+    audio = audio or {}
+    if audio.get("voice") or audio.get("music"):
+        spec["audio"] = {"voice": bool(audio.get("voice")), "music": bool(audio.get("music")),
+                         "music_style": "elegante" if spec["theme"]["dark"] else "calido"}
+    if audio.get("voice"):
+        spec["script"] = build_script(spec["names"] or spec["title"], when["spoken"], when["days_left"], spec["venue"], len(photos))
+    return spec
 
 
 # ---------- jobs on disk ----------
@@ -187,7 +257,8 @@ def _refresh(event_id: str, jobs: list) -> list:
         if r.get("_status") == 404:
             job.update(state="error", error="Se interrumpió la generación del video. Inténtalo de nuevo.")
         else:
-            job.update(state=r.get("state", job["state"]), progress=int(r.get("progress") or 0), error=r.get("error") or "")
+            job.update(state=r.get("state", job["state"]), progress=int(r.get("progress") or 0), error=r.get("error") or "",
+                       warning=r.get("warning") or "")
     _write(event_id, jobs)
     return jobs
 
@@ -200,24 +271,34 @@ def status(event_id: str) -> dict:
     files = {f: f"/api/events/{event_id}/video/{f}.mp4" for f in FORMATS if out_file(event_id, f + ".mp4")}
     return {
         "state": last["state"] if last else "none", "progress": last.get("progress", 0) if last else 0,
-        "error": last.get("error", "") if last else "",
+        "error": last.get("error", "") if last else "", "warning": last.get("warning", "") if last and last["state"] == "done" else "",
         "files": files, "poster": f"/api/events/{event_id}/video/poster.jpg" if out_file(event_id, "poster.jpg") else "",
         "updated": int(last["ts"]) if last else 0,
     }
 
 
-def request(ev: dict, plan: dict) -> dict:
-    """Queues a render. ApiError 429 when there is one active or 3 in the last 24 h; 503 if the service is down."""
+def audio_available() -> bool:
+    return bool(FAL_KEY)
+
+
+def request(ev: dict, plan: dict, voice: bool = False, music: bool = False) -> dict:
+    """Queues a render. ApiError 429 when there is one active or 3 in the last 24 h (2 with audio); 503 if the service is down."""
     event_id = ev["id"]
+    with_audio = bool(voice or music)
     with _lock:
         jobs = _refresh(event_id, _read(event_id))
         if jobs and jobs[-1]["state"] in ACTIVE:
             raise ApiError(409, "Ya hay un video generándose para esta invitación. Espera a que termine.", "video_busy")
         if sum(1 for j in jobs if j["ts"] > time.time() - 86400) >= MAX_PER_DAY:
             raise ApiError(429, f"Puedes generar hasta {MAX_PER_DAY} videos por día en cada invitación. Inténtalo mañana.", "video_limit")
-        job = {"id": secrets.token_hex(8), "ts": time.time(), "state": "queued", "progress": 0, "error": ""}
-        spec = build_spec(ev, plan)
-        r = _call("POST", "/render", {"spec": spec, "job": {"id": job["id"], "event_id": event_id, "formats": list(FORMATS)}})
+        if with_audio and sum(1 for j in jobs if j.get("audio") and j["ts"] > time.time() - 86400) >= MAX_AUDIO_PER_DAY:
+            raise ApiError(429, f"Puedes generar hasta {MAX_AUDIO_PER_DAY} videos con voz o música por día en cada invitación. "
+                                "Genera uno sin audio o inténtalo mañana.", "video_audio_limit")
+        job = {"id": secrets.token_hex(8), "ts": time.time(), "state": "queued", "progress": 0, "error": "", "warning": "",
+               "audio": with_audio}
+        spec = build_spec(ev, plan, audio={"voice": voice, "music": music})
+        r = _call("POST", "/render", {"spec": spec, "job": {"id": job["id"], "event_id": event_id, "formats": list(FORMATS),
+                                                            "voice": bool(voice), "music": bool(music)}})
         if r.get("_status"):
             raise VideoDown()
         _write(event_id, jobs + [job])

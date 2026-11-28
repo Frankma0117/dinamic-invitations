@@ -1,7 +1,7 @@
 """Servicio lateral de video de Festix.
 
-POST /render {spec, job} -> encola (un render a la vez, en un hilo, con nice 10)
-GET  /jobs/{id}          -> {state, progress, error}
+POST /render {spec, job{voice, music}} -> encola (un render a la vez, en un hilo, con nice 10)
+GET  /jobs/{id}          -> {state, progress, error, warning}
 GET  /out/{event_id}/{9x16|16x9}.mp4 y /out/{event_id}/poster.jpg
 Solo escucha en la red interna de docker: no se publica ningún puerto.
 """
@@ -16,6 +16,8 @@ from pathlib import Path
 from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+
+import audio
 
 HERE = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))
@@ -81,7 +83,8 @@ def enqueue(body: dict = Body(...)):
         jobs[jid] = {"state": "queued", "progress": 0, "error": "", "ts": time.time()}
         for old in [k for k, v in jobs.items() if v["ts"] < time.time() - 86400]:
             jobs.pop(old, None)
-    pending.put(({"id": jid, "event_id": event_id, "formats": formats}, spec))
+    pending.put(({"id": jid, "event_id": event_id, "formats": formats, "voice": job.get("voice") is True,
+                  "music": job.get("music") is True}, spec))
     return {"state": "queued"}
 
 
@@ -90,7 +93,7 @@ def job_state(job_id: str):
     j = jobs.get(job_id)
     if not j:
         raise HTTPException(404, "No existe ese pedido")
-    return {"state": j["state"], "progress": j["progress"], "error": j["error"]}
+    return {"state": j["state"], "progress": j["progress"], "error": j["error"], "warning": j.get("warning", "")}
 
 
 @app.get("/out/{event_id}/{name}")
@@ -113,7 +116,8 @@ def set_job(jid: str, **kw) -> None:
         jobs[jid].update(kw)
 
 
-def render_format(page, spec: dict, fmt: str, dest: Path, poster: Path | None, on_progress) -> None:
+def render_format(page, spec: dict, fmt: str, dest: Path, poster: Path | None, on_progress, ctx: dict | None = None) -> str:
+    """Devuelve un aviso (vacío si todo salió bien) cuando el audio no pudo unirse al video."""
     """Graba el escenario cuadro por cuadro (window.stageAt(t)) y lo codifica en H.264."""
     w, h = SIZES[fmt]
     page.set_viewport_size({"width": w, "height": h})
@@ -140,18 +144,32 @@ def render_format(page, spec: dict, fmt: str, dest: Path, poster: Path | None, o
         ff.kill()
         part.unlink(missing_ok=True)
         raise
-    part.replace(dest)
+    warning = ""
+    if ctx and (ctx["voice"] or ctx["music"]):
+        try:
+            audio.add_audio(ctx, page.evaluate("window.sceneList"), total, part, dest)
+            part.unlink(missing_ok=True)
+        except Exception as e:  # noqa: BLE001 - sin audio el video se entrega igual
+            print(f"[video] mezcla: {type(e).__name__}", flush=True)
+            warning = "No se pudo mezclar el audio; el video se entregó sin voz ni música."
+            part.replace(dest)
+    else:
+        part.replace(dest)
     if poster is not None:
         page.evaluate("t => window.stageAt(t)", page.evaluate("window.posterAt"))
         poster.write_bytes(page.screenshot(type="jpeg", quality=88))
+    return warning
 
 
-def render(job: dict, spec: dict) -> None:
+def render(job: dict, spec: dict) -> str:
+    """Renderiza todos los formatos; devuelve el aviso (vacío si no hubo)."""
     from playwright.sync_api import sync_playwright
 
     folder = DATA_DIR / "videos" / job["event_id"]
     folder.mkdir(parents=True, exist_ok=True)
     n = len(job["formats"])
+    ctx = audio.prepare(spec, job.get("voice", False), job.get("music", False), DATA_DIR) if job.get("voice") or job.get("music") else None
+    warnings = [audio.warning_text(ctx)] if ctx and ctx["warnings"] else []
     with sync_playwright() as p:
         # --no-sandbox: el contenedor corre sin root y solo abre nuestro propio escenario.
         browser = p.chromium.launch(args=["--no-sandbox", "--disable-dev-shm-usage", "--font-render-hinting=none"],
@@ -159,10 +177,13 @@ def render(job: dict, spec: dict) -> None:
         try:
             page = browser.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
             for k, fmt in enumerate(job["formats"]):
-                render_format(page, spec, fmt, folder / f"{fmt}.mp4", folder / "poster.jpg" if k == 0 else None,
-                              lambda frac, k=k: set_job(job["id"], progress=int((k + frac) / n * 100)))
+                w = render_format(page, spec, fmt, folder / f"{fmt}.mp4", folder / "poster.jpg" if k == 0 else None,
+                                  lambda frac, k=k: set_job(job["id"], progress=int((k + frac) / n * 100)), ctx)
+                if w and w not in warnings:
+                    warnings.append(w)
         finally:
             browser.close()
+    return " ".join(warnings)
 
 
 def worker() -> None:
@@ -172,8 +193,8 @@ def worker() -> None:
         job, spec = pending.get()
         set_job(job["id"], state="running", progress=0)
         try:
-            render(job, spec)
-            set_job(job["id"], state="done", progress=100)
+            warning = render(job, spec)
+            set_job(job["id"], state="done", progress=100, warning=warning or "")
         except Exception as e:           # noqa: BLE001 - lo que falle se le cuenta al usuario en español, sin trazas
             print(f"[video] fallo en {job['id']}: {e!r}", flush=True)
             set_job(job["id"], state="error", error="No se pudo generar el video. Inténtalo de nuevo en unos minutos.")

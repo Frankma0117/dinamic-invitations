@@ -169,3 +169,112 @@ def test_local_ref_rejects_outside_paths():
     assert videos.local_ref("/media/abcdef123/../../x.jpg") is None
     assert videos.local_ref("/assets/../backend/app/main.py") is None
     assert videos.local_ref("/assets/fotos/globos.jpg") == "web/assets/fotos/globos.jpg"
+
+
+# ---------- Phase 5b: narrated voice and music ----------
+
+AUDIO = {"voice": True, "music": True}
+
+
+@pytest.fixture
+def fal(monkeypatch):
+    monkeypatch.setattr(videos, "FAL_KEY", "test-key-not-real")
+
+
+def test_audio_plan_flag():
+    assert plans.get("gratis")["event_video_audio"] is False
+    assert plans.get("evento")["event_video_audio"] is False
+    assert plans.get("pro")["event_video_audio"] is True
+    assert plans.limits(plans.get("evento"))["event_video_audio"] is False
+    assert plans.limits(plans.get("pro"))["event_video_audio"] is True
+
+
+def test_audio_needs_pro(svc, fal):
+    c, ev = make("evento")
+    r = c.post(f"/api/events/{ev['id']}/video", json={"voice": True})
+    assert r.status_code == 403 and r.json()["code"] == "plan" and "plan Pro" in r.json()["detail"]
+    assert svc.calls == []
+    assert c.post(f"/api/events/{ev['id']}/video", json={"voice": False, "music": False}).status_code == 200   # no audio: allowed
+    body = svc.calls[0][2]
+    assert body["job"]["voice"] is False and body["job"]["music"] is False and "script" not in body["spec"]
+
+
+def test_audio_without_fal_key_is_503(svc, monkeypatch):
+    monkeypatch.setattr(videos, "FAL_KEY", "")
+    c, ev = make("pro")
+    r = c.post(f"/api/events/{ev['id']}/video", json={"music": True})
+    assert r.status_code == 503 and r.json()["code"] == "audio_down" and "sin audio" in r.json()["detail"]
+    assert svc.calls == [] and videos._read(ev["id"]) == []
+    assert c.post(f"/api/events/{ev['id']}/video").status_code == 200       # without audio it still works
+
+
+def test_audio_request_goes_to_service(svc, fal):
+    c, ev = make("pro")
+    assert c.get(f"/api/events/{ev['id']}").json()["limits"]["event_video_audio"] is True
+    assert c.post(f"/api/events/{ev['id']}/video", json=AUDIO).status_code == 200
+    _, _, body = svc.calls[0]
+    assert body["job"]["voice"] is True and body["job"]["music"] is True
+    assert body["spec"]["audio"]["music_style"] in ("calido", "elegante")
+    assert set(body["spec"]["script"]) == {"cover", "photo", "date", "closing"}
+
+
+def test_audio_limit_two_per_day(svc, fal):
+    c, ev = make("pro")
+    for _ in range(2):
+        assert c.post(f"/api/events/{ev['id']}/video", json={"voice": True}).status_code == 200
+        svc.state = {"state": "done", "progress": 100, "error": ""}
+        c.get(f"/api/events/{ev['id']}/video")
+    r = c.post(f"/api/events/{ev['id']}/video", json={"music": True})
+    assert r.status_code == 429 and r.json()["code"] == "video_audio_limit"
+    assert c.post(f"/api/events/{ev['id']}/video").status_code == 200       # the third (no audio) still fits the daily 3
+
+
+def test_warning_from_service_is_reported(svc, fal):
+    c, ev = make("pro")
+    c.post(f"/api/events/{ev['id']}/video", json=AUDIO)
+    svc.state = {"state": "done", "progress": 100, "error": "", "warning": "No se pudo generar la voz narrada; el video se entregó sin ese audio."}
+    s = c.get(f"/api/events/{ev['id']}/video").json()
+    assert s["state"] == "done" and "sin ese audio" in s["warning"]
+
+
+def test_spanish_numbers_and_dates():
+    assert [videos.num_es(n) for n in (0, 8, 21, 31, 100, 101, 1000, 2026)] == [
+        "cero", "ocho", "veintiuno", "treinta y uno", "cien", "ciento uno", "mil", "dos mil veintiséis"]
+    assert videos._count_es(21) == "veintiún" and videos._count_es(1) == "un" and videos._count_es(41) == "cuarenta y un"
+    when = videos._when({"date": "2026-12-06"}, datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc))
+    assert when["spoken"] == "domingo seis de diciembre de dos mil veintiséis"
+    assert videos._when({"date": "2026-12-01"})["spoken"].startswith("martes primero de diciembre")
+
+
+def test_script_with_everything():
+    s = videos.build_script("Ana y Luis", "domingo seis de diciembre de dos mil veintiséis", 8, "Casa Blanca", 3)
+    assert s["cover"] == "Ana y Luis. Te invitamos a celebrar con nosotros, el domingo seis de diciembre de dos mil veintiséis."
+    assert len(s["photo"]) == 3 and all(s["photo"])
+    assert s["date"] == "Faltan ocho días. Te esperamos en Casa Blanca."
+    assert "Confirma tu asistencia" in s["closing"]
+    assert videos.build_script("A", "x", 1, "", 0)["date"] == "Falta un día."
+    assert videos.build_script("A", "x", 0, "", 0)["date"].startswith("¡Hoy")
+
+
+def test_script_without_date_or_venue():
+    s = videos.build_script("", "", None, "", 0)
+    assert s["cover"] == "Te invitamos a celebrar con nosotros."
+    assert s["date"] == "" and s["photo"] == []
+    s = videos.build_script("Ana", "", None, "Casa", 2)
+    assert s["cover"] == "Ana. Te invitamos a celebrar con nosotros." and s["date"] == "Te esperamos en Casa."
+    assert not any(ch.isdigit() for ch in videos.build_script("Ana", "lunes uno de enero", 5, "Casa", 2)["date"])
+
+
+def test_spec_script_uses_real_event_data():
+    c, ev = make("pro")
+    cfg = ev["config"]
+    cfg["event"] = {"tz": "-05:00", "date": "2026-12-06", "time": "15:30", "venue": "", "address": ""}
+    cfg["sections"]["header"]["names"] = "Ana y Luis"
+    store.save(ev["id"], config=cfg)
+    now = datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc)
+    spec = videos.build_spec(store.get(ev["id"]), plans.get("pro"), now, audio={"voice": True})
+    assert spec["script"]["cover"].startswith("Ana y Luis. Te invitamos") and "dos mil veintiséis" in spec["script"]["cover"]
+    assert spec["script"]["date"] == "Faltan ocho días."          # no venue: no place phrase
+    assert spec["audio"] == {"voice": True, "music": False, "music_style": spec["audio"]["music_style"]}
+    assert "script" not in videos.build_spec(store.get(ev["id"]), plans.get("pro"), now, audio={"music": True})
+    assert "audio" not in videos.build_spec(store.get(ev["id"]), plans.get("pro"), now)

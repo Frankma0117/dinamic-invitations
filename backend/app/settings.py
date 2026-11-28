@@ -41,6 +41,7 @@ REMINDERS_FILE = DATA_DIR / "reminders.json"
 
 # Event video service (side container that renders with Chromium + ffmpeg).
 VIDEO_URL = os.getenv("VIDEO_URL", "http://video:8001").rstrip("/")
+FAL_KEY = os.getenv("FAL_KEY", "")     # only used to know whether narrated audio is available; the video service holds the real use
 
 for d in (EVENTS_DIR, MEDIA_DIR, TMP_DIR, USERS_DIR, ORDERS_DIR, RSVP_DIR, ALBUM_DIR, VIDEOS_DIR):
     d.mkdir(parents=True, exist_ok=True)

@@ -556,10 +556,15 @@ def _video_event(event_id: str, p: dict) -> dict:
 
 
 @app.post("/api/events/{event_id}/video")
-async def event_video_start(event_id: str, p: dict = User):
+async def event_video_start(event_id: str, body: dict | None = Body(None), p: dict = User):
     ev = _video_event(event_id, p)
+    voice, music = (body or {}).get("voice") is True, (body or {}).get("music") is True
+    if (voice or music) and p["role"] != "admin" and not store.plan_of(ev).get("event_video_audio"):
+        raise ApiError(403, "La voz narrada y la música del video están disponibles en el plan Pro.", "plan")
+    if (voice or music) and not videos.audio_available():
+        raise ApiError(503, "La voz y la música del video no están disponibles por ahora. Genera el video sin audio o inténtalo más tarde.", "audio_down")
     _editable(ev, p)
-    await asyncio.to_thread(videos.request, ev, store.plan_of(ev))
+    await asyncio.to_thread(videos.request, ev, store.plan_of(ev), voice, music)
     return await asyncio.to_thread(videos.status, event_id)
 
 

@@ -800,7 +800,7 @@ function notifyCard() {
 
 /* ---------- Video del evento ---------- */
 
-const vid = { data: null, error: '', busy: false, box: null, timer: 0, fmt: '9x16' };
+const vid = { data: null, error: '', busy: false, box: null, timer: 0, fmt: '9x16', voice: false, music: false };
 const VID_STEPS = [[0, 'En cola…'], [10, 'Preparando las escenas…'], [40, 'Grabando el video…'], [90, 'Terminando…']];
 
 function vidApply(data) { vid.data = data; vid.error = ''; vidDraw(); }
@@ -816,9 +816,20 @@ async function vidLoad() {
 
 async function vidStart() {
   vid.busy = true; vid.error = ''; vidDraw();
-  try { await saveNow(); vidApply(await api(`/api/events/${EVENT_ID}/video`, { method: 'POST' })); vid.timer = setTimeout(vidLoad, 3000); }
+  try { await saveNow(); vidApply(await api(`/api/events/${EVENT_ID}/video`, { method: 'POST', body: { voice: vid.voice && vidAudioOk(), music: vid.music && vidAudioOk() } })); vid.timer = setTimeout(vidLoad, 3000); }
   catch (e) { vid.error = e.message; if (e.code === 'plan') toast(e.message, 4500); }
   vid.busy = false; vidDraw();
+}
+
+function vidAudioOk() { return !(ev.limits && ev.limits.event_video_audio === false); }
+
+function vidAudioOptions() {
+  const ok = vidAudioOk();
+  const sw = (key, label) => h('label', { class: `switch${ok ? '' : ' off'}` },
+    h('input', { type: 'checkbox', checked: ok && vid[key], disabled: !ok || null, onchange: e => { vid[key] = e.target.checked; } }), h('i'), label);
+  return h('div', { class: 'vid-opts' }, sw('voice', 'Con voz narrada'), sw('music', 'Con música'),
+    ok ? h('p', { class: 'hint' }, 'La voz lee la fecha y el lugar de tu invitación; el video dura un poco más. Hasta 2 videos con audio por día.')
+      : h('p', { class: 'hint' }, 'Disponible en Pro. ', h('a', { href: '/panel?planes=1' }, 'Ver planes')));
 }
 
 function vidDraw() {
@@ -834,6 +845,7 @@ function vidDraw() {
   const kids = [];
   if (vid.error) kids.push(h('p', { class: 'vid-error', role: 'alert' }, vid.error));
   if (d.state === 'error' && d.error && !vid.error) kids.push(h('p', { class: 'vid-error', role: 'alert' }, d.error));
+  if (d.warning && !active) kids.push(h('p', { class: 'vid-warn', role: 'status' }, d.warning));
   if (active) {
     const step = [...VID_STEPS].reverse().find(([from]) => d.progress >= from)[1];
     kids.push(h('div', { class: 'vid-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': d.progress || 0 },
@@ -845,11 +857,13 @@ function vidDraw() {
     kids.push(h('div', { class: 'choices', role: 'radiogroup' }, [['9x16', 'Vertical (historias)'], ['16x9', 'Horizontal']].filter(([k]) => files[k]).map(([k, t]) =>
         h('button', { type: 'button', class: `choice${fmt === k ? ' on' : ''}`, role: 'radio', 'aria-checked': String(fmt === k), onclick: () => { vid.fmt = k; vidDraw(); } }, t))),
       h('video', { class: `vid-player f${fmt}`, controls: true, playsinline: true, preload: 'metadata', poster: d.poster ? `${d.poster}?v=${d.updated}` : null, src: `${files[fmt]}?v=${d.updated}`, 'aria-label': 'Vista previa del video' }),
+      !active && vidAudioOptions(),
       h('div', { class: 'vid-actions' },
         Object.entries(files).map(([k, u]) => h('a', { class: 'btn sm primary', href: `${u}?download=1`, download: `${ev.slug}-${k}.mp4` }, svg('<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>'), k === '9x16' ? 'Descargar vertical' : 'Descargar horizontal')),
         go));
   } else if (!active) {
     kids.push(h('p', { class: 'hint' }, 'Un video de menos de un minuto con tu portada, las fotos de la invitación y del álbum, la fecha y el cierre. Se hace en formato vertical (historias y estados) y horizontal. Si aún no hay fotos, quedará con solo la portada y los datos.'),
+      vidAudioOptions(),
       h('div', null, go));
   }
   box.replaceChildren(...kids);
