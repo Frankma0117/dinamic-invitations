@@ -453,3 +453,14 @@ h1 em { animation: none; }
 /* Iconos de las tarjetas bento sin foto */
 .b__ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; line-height: 1; margin-bottom: auto; color: #fff; background: linear-gradient(135deg, var(--ai-indigo), var(--ai-violet) 55%, var(--ai-cyan)); box-shadow: 0 6px 18px rgb(91 91 255 / .35); position: relative; z-index: 1; }
 .b--tall .b__ic { display: none; }
+
+/* Sin tipografia de codigo: todo en la sans del sitio, sin "> " */
+:root { --mono: var(--sans); }
+.eyebrow, .proof b, .foot h3, .bot__bar, .plan__badge, .foot__fam, .tcard__tag, .nav__ecosystem, .card__date, .pause { font-family: var(--sans) !important; }
+.eyebrow::before, .foot h3::before { content: none !important; }
+.eyebrow { letter-spacing: .02em; font-weight: 600; font-size: 13.5px; }
+.ic { width: 1em; height: 1em; display: block; }
+.b__ic { font-size: 0; } .b__ic .ic { width: 20px; height: 20px; }
+.bub em { display: inline-grid; vertical-align: -2px; font-style: normal; } .bub em .ic { width: 14px; height: 14px; stroke-width: 2.6; }
+.ok .ic, i.ok .ic { width: 12px; height: 12px; stroke-width: 3; display: inline-block; }
+.b { min-height: 200px; } .b--photo .b__ic { margin-bottom: 36px; }

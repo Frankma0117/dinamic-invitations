@@ -128,6 +128,7 @@ export function startCountdown(root, cfg) {
   const units = [...box.querySelectorAll('.cd-num')];
   const prev = [];
   let first = true;
+  let timer = null;
   const tick = () => {
     let s = Math.max(0, Math.floor((target - Date.now()) / 1000));
     if (s <= 0) {
@@ -145,7 +146,8 @@ export function startCountdown(root, cfg) {
     first = false;   // from the second tick on, changes animate
   };
   tick();
-  const timer = setInterval(tick, 1000);
+  if (box.querySelector('.cd-done')) return () => {};
+  timer = setInterval(tick, 1000);
   return () => clearInterval(timer);
 }
 
