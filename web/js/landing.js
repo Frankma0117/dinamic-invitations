@@ -85,7 +85,7 @@ function renderPlans(d) {
 function renderTemplates() {
   $('#filters').innerHTML = CATS.map((c, i) => `<button type="button" class="chip" aria-pressed="${i === 0}" data-cat="${c}">${c}</button>`).join('');
   $('#tpls').innerHTML = TEMPLATES.map((t) => `
-    <li class="tcard rv" data-cat="${t.cat}">
+    <li class="tcard rv" data-cat="${t.cat}" style="--i:${TEMPLATES.indexOf(t) % 4}">
       <div class="tcard__art" style="background:${t.c.bg}"><div class="mini" style="--e:${t.c.e};--ei:${t.c.ei};--s:${t.c.s};--p:${t.c.p}"><i></i></div></div>
       <span class="tcard__tag">${t.cat}</span><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
       <a class="btn btn--ghost" href="/demo-${t.id}/" target="_blank" rel="noopener">Ver demo<span class="sr"> de ${esc(t.name)} (se abre en otra pestaña)</span></a>
@@ -113,7 +113,43 @@ function observe() {
   document.querySelectorAll('.rv:not(.in)').forEach((el) => io.observe(el));
 }
 
+// Envuelve cada palabra del h1 en <span class="w" style="--i:n"> (texto accesible vía aria-label).
+function splitHero() {
+  const h = $('.hero h1'); if (!h) return;
+  h.setAttribute('aria-label', h.textContent.trim().replace(/\s+/g, ' '));
+  let n = 0;
+  const walk = (node) => [...node.childNodes].forEach((c) => {
+    if (c.nodeType === 3) {
+      const f = document.createDocumentFragment();
+      c.textContent.split(/(\s+)/).forEach((t) => {
+        if (!t) return;
+        if (/^\s+$/.test(t)) { f.appendChild(document.createTextNode(' ')); return; }
+        const s = document.createElement('span'); s.className = 'w'; s.style.setProperty('--i', n++); s.setAttribute('aria-hidden', 'true'); s.textContent = t; f.appendChild(s);
+      });
+      c.replaceWith(f);
+    } else if (c.nodeType === 1) walk(c);
+  });
+  walk(h);
+}
+
+// Línea de progreso de los pasos y tilt 3D de tarjetas (solo con puntero fino).
+function motion() {
+  const steps = $('.steps');
+  if (steps) new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { steps.classList.add('is-drawn'); o.disconnect(); } }), { threshold: .35 }).observe(steps);
+  const grid = $('#tpls');
+  if (grid && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+    grid.addEventListener('pointermove', (e) => {
+      const c = e.target.closest('.tcard'); if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 8 + 'deg');
+      c.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - .5)) * 8 + 'deg');
+    });
+    grid.addEventListener('pointerout', (e) => { const c = e.target.closest('.tcard'); if (c) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } });
+  }
+}
+
 function init() {
+  splitHero(); motion();
   const nav = $('#nav'), burger = $('#burger'), menu = $('#menu');
   const setMenu = (o) => { burger.setAttribute('aria-expanded', String(o)); burger.setAttribute('aria-label', o ? 'Cerrar menú' : 'Abrir menú'); menu.classList.toggle('is-open', o); };
   burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
