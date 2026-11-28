@@ -2,6 +2,8 @@
 // Escenas (spec.scenes, segun el tipo de evento; sin spec.scenes se usa el orden clasico): cover, photo (hasta 8, fundido lento),
 // date (cuenta regresiva + lugar y hora), countdown, details (lugar y hora), program (itinerario), dress (vestimenta)
 // y closing con el sobre (la mascota, siempre quieta).
+// Modo publicidad (spec.promo, ver video/promo): hook (portada con el sobre), phone (captura real en un celular con recuadros
+// que señalan cada parte + subtitulo) y outro (cierre con la direccion). La mascota solo mueve la boca y el sello al hablar.
 (() => {
   const FADE = 1.3;            // fundido entre escenas
   const PHOTO_SECONDS = 5.5;
@@ -42,7 +44,7 @@
     }
   }
 
-  function envelopeSvg(th) {
+  function envelopeSvg(th, talk = false) {
     const flap = shade(th.envelope, th.dark ? 0.12 : -0.08), inner = shade(th.envelope, th.dark ? -0.2 : -0.16);
     const wrap = el('div');
     wrap.innerHTML = `<svg class="env" viewBox="0 0 240 180" role="img" aria-label="Festix, el sobre">
@@ -51,11 +53,30 @@
       <path d="M6 28a14 14 0 0 1 14-14h200a14 14 0 0 1 14 14L120 112Z" fill="${flap}"/>
       <circle cx="120" cy="104" r="26" fill="${th.seal}"/>
       <g transform="translate(106 90) scale(1.17)" fill="${th.sealInk}" stroke="${th.sealInk}" stroke-width="1.2" stroke-linejoin="round">${ICONS.heart}</g>
+      ${talk ? `<ellipse class="mouth" cx="120" cy="146" rx="13" ry="2" fill="${shade(th.envelope, -0.62)}"/>` : ''}
     </svg>`;
     return wrap.firstElementChild;
   }
 
-  const S = { scenes: [], total: 0, posterAt: 1, root: null };
+  const S = { scenes: [], total: 0, posterAt: 1, root: null, speech: [], mascots: [], mini: null };
+
+  // Mascota que habla: solo se mueven la boca y el sello (sin rebotes). S.speech = [[desde, hasta]] en segundos absolutos.
+  const mouthAt = t => {
+    for (const [a, b] of S.speech) {
+      if (t >= a && t <= b) {
+        const edge = clamp(Math.min(t - a, b - t) / 0.12);
+        return edge * (0.55 + 0.45 * Math.sin(t * 19)) * (0.65 + 0.35 * Math.sin(t * 7.3 + 1));
+      }
+    }
+    return 0;
+  };
+  function mascot(th, width) {
+    const svg = envelopeSvg(th, true);
+    svg.style.width = width + 'px';
+    svg.style.filter = 'drop-shadow(0 10px 16px rgba(28,26,21,.22))';
+    S.mascots.push({ mouth: svg.querySelector('.mouth'), seal: svg.querySelectorAll('circle')[0] });
+    return svg;
+  }
 
   function addScene(cls, build) {
     const scene = { node: el('section', 'scene ' + (cls || '')), reveals: [], kb: null, start: 0, end: 0 };
@@ -189,6 +210,89 @@
     });
   }
 
+  // ---------- modo publicidad ----------
+  function subtitle(sc, def, light) {
+    const n = el('div', 'p-sub' + (light ? ' light' : ''), def.sub || '');
+    sc.node.appendChild(reveal(sc, n, def.lead || 0.6, 1.0, 14));
+    return n;
+  }
+
+  function hook(spec, def) {
+    return addScene('p-green', sc => {
+      const col = el('div', 'p-center');
+      sc.node.appendChild(col);
+      col.appendChild(reveal(sc, mascot(spec.theme, 560), 0.3, 1.4, 0));
+      const t = el('div', 'p-hook');
+      t.append(document.createTextNode(def.title + ' '), el('em', '', def.accent || ''));
+      col.appendChild(reveal(sc, t, 0.9, 1.6));
+      sc.big = true;
+      const s = subtitle(sc, def, true);
+      sc.fits = () => fit(s, 3, 68, 46);
+    });
+  }
+
+  function outro(spec, def) {
+    return addScene('p-green', sc => {
+      const col = el('div', 'p-center');
+      sc.node.appendChild(col);
+      col.appendChild(reveal(sc, mascot(spec.theme, 440), 0.3, 1.4, 0));
+      col.appendChild(reveal(sc, el('div', 'p-hook small', def.title), 0.8, 1.6));
+      col.appendChild(reveal(sc, el('div', 'p-url', def.url), 1.6, 1.4));
+      sc.big = true;
+      const s = subtitle(sc, def, true);
+      sc.fits = () => fit(s, 3, 68, 46);
+    });
+  }
+
+  // Celular con una captura real; cada recuadro {box:[x,y,w,h] en fracciones de la captura, label} es solo contorno (no tapa el
+  // texto) y su rotulo va en el costado libre con una linea hasta el recuadro.
+  const SCREEN_W = 540, SCREEN_H = Math.round(540 * 844 / 390), BEZEL = 14, PH_TOP = 300;
+  function phone(spec, def) {
+    return addScene('', sc => {
+      const right = def.side !== 'l';
+      const left = right ? 1080 - (SCREEN_W + 2 * BEZEL) - 48 : 48;
+      sc.node.appendChild(reveal(sc, el('div', 'p-kick', def.kicker || ''), 0.2, 1.2, 12));
+      const ph = el('div', 'p-phone');
+      ph.style.cssText = `left:${left}px;top:${PH_TOP}px;width:${SCREEN_W + 2 * BEZEL}px;height:${SCREEN_H + 2 * BEZEL}px`;
+      const img = el('img'); img.src = '/f/' + def.shot; img.alt = '';
+      ph.appendChild(img);
+      sc.node.appendChild(reveal(sc, ph, 0.2, 1.2, 30));
+      const sx = left + BEZEL, sy = PH_TOP + BEZEL;
+      const gx0 = right ? 48 : left + SCREEN_W + 2 * BEZEL + 36, gw = right ? left - 48 - 36 : 1080 - gx0 - 48;
+      const chips = [];
+      (def.callouts || []).forEach((c, i) => {
+        const [bx, by, bw, bh] = c.box, pad = 8, at = (def.lead || 0.6) + 0.9 + i * 1.3;
+        const rect = el('div', 'p-box');
+        rect.style.cssText = `left:${sx + bx * SCREEN_W - pad}px;top:${sy + by * SCREEN_H - pad}px;width:${bw * SCREEN_W + 2 * pad}px;height:${bh * SCREEN_H + 2 * pad}px`;
+        sc.node.appendChild(reveal(sc, rect, at, 0.9, 0));
+        const chip = el('div', 'p-chip', c.label);
+        chip.style.cssText = `left:${gx0}px;width:${gw}px`;
+        sc.node.appendChild(reveal(sc, chip, at + 0.2, 0.9, 10));
+        chips.push({ chip, cy: sy + (by + bh / 2) * SCREEN_H, tx: right ? sx + bx * SCREEN_W - pad : sx + (bx + bw) * SCREEN_W + pad, at });
+      });
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'p-lines'); svg.setAttribute('viewBox', '0 0 1080 1920');
+      sc.node.appendChild(svg);
+      const s = subtitle(sc, def, false);
+      sc.fits = () => {
+        fit(s, 3, 68, 46);
+        let floor = PH_TOP;
+        chips.sort((a, b) => a.cy - b.cy).forEach(k => {
+          const h = k.chip.offsetHeight;
+          const top = Math.max(floor, Math.min(k.cy - h / 2, PH_TOP + SCREEN_H + 2 * BEZEL - h));
+          k.chip.style.top = top + 'px';
+          floor = top + h + 28;
+          const x1 = right ? gx0 + gw : gx0, y1 = top + h / 2;
+          const ln = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          ln.innerHTML = `<line x1="${x1}" y1="${y1}" x2="${k.tx}" y2="${k.cy}" stroke="${spec.promo.accent}" stroke-width="5" stroke-linecap="round"/><circle cx="${k.tx}" cy="${k.cy}" r="9" fill="${spec.promo.accent}"/>`;
+          ln.style.opacity = '0';
+          svg.appendChild(ln);
+          sc.reveals.push({ node: ln, at: k.at + 0.3, dur: 0.8, rise: 0 });
+        });
+      };
+    });
+  }
+
   function loadImage(url) {
     return new Promise(res => {
       const i = new Image();
@@ -203,7 +307,7 @@
     const w = window.innerWidth, land = w > window.innerHeight, th = spec.theme;
     const root = document.getElementById('stage');
     root.innerHTML = '';
-    S.root = root; S.scenes = [];
+    S.root = root; S.scenes = []; S.speech = []; S.mascots = []; S.mini = null;
     const vars = {
       '--bg': th.bg, '--paper': th.paper, '--ink': th.ink, '--primary': th.primary,
       '--muted': `color-mix(in srgb, ${th.ink} 68%, ${th.bg})`, '--colw': (land ? 1500 : 940) + 'px', '--dim': th.dark ? 0.45 : 0.8,
@@ -218,6 +322,9 @@
       photos.push((await loadImage(url)) ? { url, caption: p.caption || '', clip: c } : null);
     }
 
+    for (const d of spec.promo ? spec.scenes || [] : []) {
+      if (d.kind === 'phone' && !(await loadImage('/f/' + d.shot))) throw new Error('Falta la captura ' + d.shot);
+    }
     const hasDate = !!(spec.when || spec.venue || spec.days_left != null);
     const plan = Array.isArray(spec.scenes) && spec.scenes.length ? spec.scenes : [
       { kind: 'cover' }, ...photos.map((_, i) => ({ kind: 'photo', photo: i })), ...(hasDate ? [{ kind: 'date' }] : []), { kind: 'closing' }];
@@ -231,12 +338,17 @@
       else if (def.kind === 'program') sc = programScene(spec);
       else if (def.kind === 'dress') sc = dressScene(spec);
       else if (def.kind === 'closing') sc = closing(spec);
+      else if (spec.promo && def.kind === 'hook') sc = hook(spec, def);
+      else if (spec.promo && def.kind === 'phone') sc = phone(spec, def);
+      else if (spec.promo && def.kind === 'outro') sc = outro(spec, def);
+      if (sc) { sc.lead = Number(def.lead) || 0; sc.speak = Number(def.speak) || 0; sc.needs = Number(def.need) || 0; }
       if (sc) { sc.kind = def.kind; sc.role = def.role || ''; sc.idx = idx; sc.base = Number(def.seconds) > 0 ? Number(def.seconds) : 0; }
     }
 
     // Tiempos: cada escena se solapa FADE con la anterior; la portada y el cierre se quedan un poco más.
     // Con voz narrada, spec.timing trae lo que necesita cada frase (arranque + frase + aire) y la escena se alarga si hace falta.
     const need = sc => {
+      if (sc.needs > 0) return sc.needs + FADE;
       const tm = spec.timing;
       if (!tm) return 0;
       const v = sc.kind === 'photo' ? (tm.photo && tm.photo.length ? tm.photo[sc.idx % tm.photo.length] : 0) : tm[sc.kind];
@@ -249,7 +361,12 @@
       t = sc.end - FADE;
     });
     S.total = S.scenes[S.scenes.length - 1].end;
-    S.posterAt = 5.5;
+    S.posterAt = Number(spec.poster_at) > 0 ? Number(spec.poster_at) : 5.5;
+    S.scenes.forEach(sc => { if (sc.speak > 0) S.speech.push([sc.start + sc.lead, sc.start + sc.lead + sc.speak]); });
+    if (spec.promo) {                      // mascota pequeña fija; solo la boca y el sello se mueven al hablar
+      const m = el('div', 'p-mini'); m.appendChild(mascot(th, 210)); root.appendChild(m); S.mini = m;
+      for (const [k, v] of Object.entries({ '--accent': spec.promo.accent })) root.style.setProperty(k, v);
+    }
     window.total = S.total;
     window.sceneList = S.scenes.map(sc => ({ kind: sc.kind, role: sc.role || '', idx: sc.idx || 0, start: sc.start, end: sc.end }));
     window.posterAt = S.posterAt;
@@ -260,12 +377,14 @@
 
   window.stageAt = t => {
     const last = S.scenes.length - 1, pending = [];
+    let big = 0;
     S.scenes.forEach((sc, i) => {
       const inn = i === 0 ? ease(t / 0.9) : clamp((t - sc.start) / FADE);
       const out = i === last ? 1 : clamp((sc.end - t) / FADE);
       const o = Math.min(inn, out);
       sc.node.style.opacity = String(o);
       sc.node.style.visibility = o > 0 ? 'visible' : 'hidden';
+      if (sc.big) big = Math.max(big, o);
       if (o <= 0) return;
       const local = t - sc.start;
       for (const r of sc.reveals) {
@@ -279,6 +398,13 @@
         if (n !== c.cur) { c.cur = n; c.img.src = `/clip/${c.base}/${n}`; }
         pending.push(c.img.decode().catch(() => {}));
       } else if (sc.kb) sc.kb.style.transform = `scale(${(1 + 0.07 * clamp(local / (sc.end - sc.start))).toFixed(4)})`;
+    });
+    if (S.mini) S.mini.style.opacity = String(clamp(1 - big));
+    const v = mouthAt(t);
+    S.mascots.forEach(m => {
+      m.mouth.setAttribute('ry', (2 + 11 * v).toFixed(2));
+      m.seal.style.transformOrigin = '120px 104px';
+      m.seal.style.transform = `scale(${(1 + 0.05 * v).toFixed(3)})`;
     });
     return Promise.all(pending).then(() => undefined);
   };

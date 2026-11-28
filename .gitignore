@@ -7,3 +7,5 @@ data/
 __pycache__/
 .pytest_cache/
 .venv/
+video/promo/out/
+video/promo/.cache/

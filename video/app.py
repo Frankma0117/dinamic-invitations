@@ -35,6 +35,7 @@ ALLOWED = {
     "data/media": DATA_DIR / "media",
     "data/album": DATA_DIR / "album",
     "web/assets": WEB_ASSETS,
+    "promo/shots": Path(os.getenv("PROMO_SHOTS", str(HERE / "promo" / "shots"))),   # capturas del reel de publicidad
 }
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 
