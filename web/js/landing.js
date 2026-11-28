@@ -163,7 +163,7 @@ function init() {
   splitHero(); motion();
   const applyTheme = (t) => {
     document.documentElement.dataset.theme = t;
-    document.getElementById('tc')?.setAttribute('content', t === 'light' ? '#faf5ec' : '#0d0a0f');
+    document.getElementById('tc')?.setAttribute('content', t === 'light' ? '#fbfaff' : '#0a0f1f');
     document.querySelectorAll('.theme').forEach((b) => b.setAttribute('aria-label', t === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'));
     try { localStorage.setItem('theme', t); } catch (e) { /* sin almacenamiento */ }
   };
