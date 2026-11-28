@@ -125,7 +125,7 @@ export function downloadIcs(cfg) {
   const { title, place, details } = calText(cfg);
   const esc = s => String(s).replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
   const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Invitaciones//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Invit//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
     `UID:${icsStamp(r.start)}-${Math.random().toString(36).slice(2)}@invitacion`,
     `DTSTAMP:${icsStamp(new Date())}`, `DTSTART:${icsStamp(r.start)}`, `DTEND:${icsStamp(r.end)}`,
     `SUMMARY:${esc(title)}`, place && `LOCATION:${esc(place)}`, details && `DESCRIPTION:${esc(details)}`,

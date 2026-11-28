@@ -1,18 +1,18 @@
-# Invitaciones — en el VPS (Contabo), en /opt/invitaciones.
+# Invitaciones — en el VPS (Contabo), en /opt/invit.
 #   Desplegar/actualizar:  bash scripts/deploy.sh
-# El nginx del servidor publica https://invitaciones.cania.app → 127.0.0.1:5700. Nada más se expone.
+# El nginx del servidor publica https://invit.cania.app → 127.0.0.1:5700. Nada más se expone.
 # El servicio `video` (Chromium + ffmpeg, solo red interna) lo usa web para generar el video del evento.
 # Variables nuevas (solo nombres; los valores van en .env, nunca en git):
 #   FAL_KEY  clave de fal.ai para la voz narrada (ElevenLabs, voz Chris) y la música del video (plan Pro). Sin ella el
 #            audio queda desactivado (la API responde 503) y el video sin audio sigue funcionando.
 #            `web` la lee de .env solo para saber si hay audio; `video` la recibe por `environment` (abajo).
-#   FAL_VIDEO_MODEL  (opcional) modelo image-to-video de fal.ai para Festix IA (modo IA del video); por defecto Kling 2.1 standard.
+#   FAL_VIDEO_MODEL  (opcional) modelo image-to-video de fal.ai para Invit IA (modo IA del video); por defecto Kling 2.1 standard.
 #   AI_API_KEY, AI_BASE_URL, AI_MODEL  (opcionales) LLM compatible con OpenAI para el guion del modo IA; sin ellas se usa la plantilla.
-#   FESTIX_IA_PRICE, FESTIX_IA_CREDITS  precio (COP) y videos por compra de Festix IA (por defecto 29900 y 2). `web` las lee de .env.
+#   INVIT_IA_PRICE, INVIT_IA_CREDITS  precio (COP) y videos por compra de Invit IA (por defecto 29900 y 2). `web` las lee de .env.
 # Cachés de audio: data/voicecache/ (frases por sha256 y una pista de música por estilo; se reutilizan).
 # data/ (invitaciones, imágenes, videos, contraseña) vive fuera del contenedor y no va a git.
 
-name: invitaciones
+name: invit
 
 services:
   web:

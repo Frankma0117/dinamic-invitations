@@ -128,12 +128,12 @@ def test_admin_runs_ia_for_free(svc, fal):
 # ---------- purchase ----------
 
 def test_item_info_and_order(svc):
-    info = payments.item_info("festix-ia")
+    info = payments.item_info("invit-ia")
     assert info["kind"] == "addon" and info["qty"] == payments.IA_CREDITS and info["price"] == payments.IA_PRICE
     c, ev = make()
-    r = c.post("/api/checkout", json={"item": "festix-ia"})
+    r = c.post("/api/checkout", json={"item": "invit-ia"})
     assert r.status_code == 400
-    r = c.post("/api/checkout", json={"item": "festix-ia", "event_id": ev["id"]})
+    r = c.post("/api/checkout", json={"item": "invit-ia", "event_id": ev["id"]})
     assert r.status_code == 200
     order_id = r.json()["order_id"]
     payments.settle(order_id)
@@ -143,15 +143,15 @@ def test_item_info_and_order(svc):
 
 def test_free_event_cannot_buy_ia():
     c, ev = make("gratis")
-    r = c.post("/api/checkout", json={"item": "festix-ia", "event_id": ev["id"]})
+    r = c.post("/api/checkout", json={"item": "invit-ia", "event_id": ev["id"]})
     assert r.status_code == 403 and r.json()["code"] == "plan"
 
 
 def test_plans_endpoint_lists_addon():
     c, _ = make()
     d = c.get("/api/plans").json()
-    ia = next(a for a in d["addons"] if a["id"] == "festix-ia")
-    assert ia["price"] == payments.IA_PRICE and ia["credits"] == payments.IA_CREDITS and ia["name"] == "Festix IA"
+    ia = next(a for a in d["addons"] if a["id"] == "invit-ia")
+    assert ia["price"] == payments.IA_PRICE and ia["credits"] == payments.IA_CREDITS and ia["name"] == "Invit IA"
 
 
 # ---------- spec and script ----------

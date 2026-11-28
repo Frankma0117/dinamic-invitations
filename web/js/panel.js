@@ -145,9 +145,9 @@ function entryView(initial) {
     const tab = (id, label) => h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(mode === id || (id === 'login' && isAdmin)),
       onclick: () => { mode = id; draw(); } }, label);
     card.replaceChildren(...[
-      h('img', { class: 'logo-env', src: '/assets/favicon.svg', alt: '' }),
-      h('h1', { class: 'brand-name' }, 'Invitaciones'),
-      h('p', { class: 'brand-sub' }, 'digitales con magia'),
+      h('img', { class: 'logo-env', src: '/assets/invit-mascot.svg', alt: '' }),
+      h('h1', { class: 'brand-name' }, 'Invit'),
+      h('p', { class: 'brand-sub' }, 'invitaciones con magia'),
       chosen && h('p', { class: 'plan-pick' }, `Elegiste el plan ${chosen.name}. Entra o crea tu cuenta y sigues con la compra.`),
       h('div', { class: 'tabs', role: 'tablist' }, tab('login', 'Entrar'), tab('register', 'Crear cuenta')),
       form,
@@ -155,7 +155,7 @@ function entryView(initial) {
         h('button', { class: 'link', type: 'button', onclick: () => {
           forgot.hidden = false;
           forgot.replaceChildren('Escríbenos por WhatsApp y restablecemos tu contraseña. ',
-            waDigits() ? h('a', { href: waUrl('Hola, olvidé mi contraseña de Invitaciones.'), target: '_blank', rel: 'noopener' }, 'Abrir WhatsApp') : 'Pídesela a quien te dio acceso.');
+            waDigits() ? h('a', { href: waUrl('Hola, olvidé mi contraseña de Invit.'), target: '_blank', rel: 'noopener' }, 'Abrir WhatsApp') : 'Pídesela a quien te dio acceso.');
         } }, '¿Olvidaste tu contraseña?'),
         h('button', { class: 'link', type: 'button', onclick: () => { mode = 'admin'; draw(); } }, 'Entrar como administrador'),
         forgot),
@@ -214,7 +214,7 @@ function renderList() {
   const list = events.filter(e => !q || `${e.title} ${e.slug}`.toLowerCase().includes(q));
   if (!events.length) {
     grid.replaceWith(h('div', { id: 'grid', class: 'empty' },
-      h('div', { class: 'empty-art', 'aria-hidden': 'true' }, h('div', { class: 'mini-env', style: { '--t-env': '#d9c8a6', '--t-seal': '#9b2d30' } }, h('i'))),
+      h('div', { class: 'empty-art', 'aria-hidden': 'true' }, h('img', { class: 'empty-mascot', src: '/assets/invit-mascot.svg', alt: '' })),
       h('h2', null, 'Crea tu primera invitación'),
       h('p', { class: 'muted' }, 'Elige una plantilla, cambia los textos, sube tu imagen o video y comparte un enlace por invitado. Puedes empezar gratis.'),
       h('button', { class: 'btn primary', type: 'button', onclick: newDialog }, '+ Nueva invitación')));
@@ -233,7 +233,7 @@ async function dashboard() {
   const credits = (me.wallet?.pro || 0) + (me.wallet?.evento || 0);
   app.replaceChildren(
     h('header', { class: 'top' },
-      h('a', { class: 'brand', href: '/panel' }, h('img', { src: '/assets/favicon.svg', alt: '' }), 'Invitaciones'),
+      h('a', { class: 'brand', href: '/panel' }, h('img', { src: '/assets/invit-mark.svg', alt: '' }), 'Invit'),
       h('nav', null,
         h('button', { class: `wallet${credits ? ' has' : ''}`, type: 'button', title: 'Ver planes y créditos', onclick: () => plansDialog() }, '✨ ', walletText(me.wallet)),
         h('button', { class: 'btn ghost plans-btn', type: 'button', onclick: () => plansDialog() }, '🏷️', h('span', { class: 'label' }, 'Planes')),
@@ -354,7 +354,7 @@ const COMPARE = [
   ['Invitados', p => (p.max_guests ? `Hasta ${p.max_guests}` : 'Sin límite')],
   ['Video propio', p => (p.video ? (p.video_mb ? `Hasta ${p.video_mb} MB` : '✓') : '—')],
   ['Música y audio', p => (p.audio ? '✓' : '—')],
-  ['Sin marca de Invitaciones', p => (p.brand ? '—' : '✓')],
+  ['Sin marca de Invit', p => (p.brand ? '—' : '✓')],
   ['Vigencia', p => (p.days ? `${p.days} días` : 'Sin vencimiento')],
   ['Ver quién confirmó', p => (p.rsvp_panel ? '✓' : '—')],
   ['Descargar confirmaciones', p => (p.rsvp_export ? '✓' : '—')],

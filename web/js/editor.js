@@ -881,16 +881,16 @@ async function vidStart() {
   vid.busy = false; vidDraw();
 }
 
-// Festix IA is bought per invitation: card payment redirects; manual payment shows the order number and a WhatsApp link.
+// Invit IA is bought per invitation: card payment redirects; manual payment shows the order number and a WhatsApp link.
 async function vidBuyIa() {
   vid.buying = true; vidDraw();
   try {
-    const r = await api('/api/checkout', { method: 'POST', body: { item: 'festix-ia', event_id: EVENT_ID } });
+    const r = await api('/api/checkout', { method: 'POST', body: { item: 'invit-ia', event_id: EVENT_ID } });
     if (r.url) { location.href = r.url; return; }
     if (!r.manual) throw new Error('No pudimos iniciar el pago. Inténtalo de nuevo.');
     await askDialog(close => h('div', { class: 'dlg' },
       h('p', { style: { margin: 0, 'font-weight': '600' } }, `Último paso: el pago (pedido #${r.order_id})`),
-      h('p', { class: 'hint' }, 'Escríbenos por WhatsApp con el número de pedido; te indicamos cómo pagar y, al confirmar, tus videos de Festix IA se activan aquí.'),
+      h('p', { class: 'hint' }, 'Escríbenos por WhatsApp con el número de pedido; te indicamos cómo pagar y, al confirmar, tus videos de Invit IA se activan aquí.'),
       h('div', { style: { display: 'flex', gap: '8px', 'justify-content': 'flex-end' } },
         h('button', { class: 'btn', type: 'button', onclick: () => close(true) }, 'Cerrar'),
         r.whatsapp_url ? h('a', { class: 'btn primary', href: r.whatsapp_url, target: '_blank', rel: 'noopener' }, 'Escribir por WhatsApp') : null)));
@@ -903,11 +903,11 @@ function vidIaPanel() {
   const credits = d.ia_credits || 0, down = d.ia_available === false;
   const money = n => `$${Number(n || 0).toLocaleString('es-CO')}`;
   const buy = h('button', { class: `btn${credits ? ' sm' : ' primary'}`, type: 'button', disabled: vid.buying || null, onclick: vidBuyIa },
-    svg(SPARK), vid.buying ? 'Un momento…' : credits ? 'Obtener más' : `Obtener Festix IA${d.ia_price ? ` · ${money(d.ia_price)}` : ''}`);
+    svg(SPARK), vid.buying ? 'Un momento…' : credits ? 'Obtener más' : `Obtener Invit IA${d.ia_price ? ` · ${money(d.ia_price)}` : ''}`);
   return h('div', { class: 'vid-ia' },
     h('p', { class: 'hint' }, 'La IA anima tus fotos y narra el video, con voz y música.'),
-    h('p', { class: 'vid-credits', role: 'status' }, `Videos de Festix IA disponibles: `, h('b', null, String(credits))),
-    down ? h('p', { class: 'vid-warn', role: 'status' }, 'Festix IA no está disponible por ahora. Puedes generar el video normal.') : null,
+    h('p', { class: 'vid-credits', role: 'status' }, `Videos de Invit IA disponibles: `, h('b', null, String(credits))),
+    down ? h('p', { class: 'vid-warn', role: 'status' }, 'Invit IA no está disponible por ahora. Puedes generar el video normal.') : null,
     credits < 1 ? h('p', { class: 'hint' }, `Sin créditos no se puede generar en este modo. ${d.ia_pack ? `La compra incluye ${d.ia_pack} videos para esta invitación. ` : ''}`) : null,
     d.ia_note ? h('p', { class: 'hint' }, d.ia_note) : null,
     h('div', { class: 'vid-actions' }, buy));

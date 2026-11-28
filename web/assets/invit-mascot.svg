@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180" role="img" aria-label="Invit, la mascota: un sobre con sello">
+  <ellipse cx="100" cy="166" rx="62" ry="6" fill="#1c1a15" opacity=".13"/>
+  <path d="M20 44Q21 37 29 37L171 35Q180 35 181 43L183 139Q183 147 175 148L26 150Q18 150 17 142Z" fill="#efe3c9" stroke="#1c1a15" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M21 146L84 100M179 146L116 100" fill="none" stroke="#1c1a15" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>
+  <path d="M22 40L97 106Q100 108 103 106L179 38Q100 27 22 40Z" fill="#f7eed9" stroke="#1c1a15" stroke-width="4" stroke-linejoin="round"/>
+  <g id="eyes" class="eyes" fill="#1c1a15">
+    <ellipse class="eye" cx="80" cy="64" rx="5" ry="6"/><ellipse class="eye" cx="120" cy="64" rx="5" ry="6"/>
+    <circle cx="81.8" cy="61.8" r="1.7" fill="#f7eed9"/><circle cx="121.8" cy="61.8" r="1.7" fill="#f7eed9"/>
+  </g>
+  <g id="seal" class="seal">
+    <path d="M96.9 79.6Q100.0 78.0 103.1 79.5Q106.2 81.0 109.4 81.5Q112.7 82.0 114.7 84.6Q116.8 87.2 119.7 89.1Q122.6 90.9 122.4 94.5Q122.1 98.1 124.4 101.0Q126.6 104.0 124.5 107.0Q122.4 110.0 122.3 113.4Q122.3 116.9 119.6 118.9Q116.9 120.9 114.8 123.5Q112.7 126.0 109.4 126.4Q106.1 126.7 103.0 128.6Q100.0 130.4 97.0 128.2Q94.1 126.0 90.4 126.5Q86.8 126.9 85.1 123.7Q83.4 120.6 80.7 118.7Q77.9 116.7 77.4 113.5Q76.8 110.2 75.6 107.1Q74.3 104.0 75.9 101.0Q77.6 98.0 77.3 94.3Q77.0 90.7 80.4 89.3Q83.8 87.8 85.4 84.6Q86.9 81.3 90.4 81.2Q93.9 81.1 96.9 79.6Z" fill="#c8643c" stroke="#1c1a15" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="100" cy="104" r="17" fill="none" stroke="#9c4424" stroke-width="2"/>
+    <path d="M92.5 95h15v4h-5.3v10h5.3v4h-15v-4h5.3V99h-5.3z" fill="#f7eed9"/>
+  </g>
+  <g id="mouth" class="mouth">
+    <path class="m-closed" d="M89 135Q100 142 111 135" fill="none" stroke="#1c1a15" stroke-width="3.5" stroke-linecap="round"/>
+    <ellipse class="m-open" cx="100" cy="137" rx="9" ry="7" fill="#5a1f12" stroke="#1c1a15" stroke-width="3" opacity="0"/>
+  </g>
+  <path d="M164 8l3.2 8.2 8.2 3.2-8.2 3.2L164 31l-3.2-8.4-8.2-3.2 8.2-3.2z" fill="#d9a441" stroke="#1c1a15" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M40 14l1.8 4.6 4.6 1.8-4.6 1.8L40 27l-1.8-4.8-4.6-1.8 4.6-1.8z" fill="#d9a441" stroke="#1c1a15" stroke-width="2" stroke-linejoin="round"/>
+</svg>

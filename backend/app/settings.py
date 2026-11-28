@@ -47,16 +47,16 @@ for d in (EVENTS_DIR, MEDIA_DIR, TMP_DIR, USERS_DIR, ORDERS_DIR, RSVP_DIR, ALBUM
     d.mkdir(parents=True, exist_ok=True)
 
 
-def _int_env(name: str, default: int, lo: int, hi: int) -> int:
+def _int_env(name: str, default: int, lo: int, hi: int, legacy: str = "") -> int:
     try:
-        return min(hi, max(lo, int(os.getenv(name, "") or default)))
+        return min(hi, max(lo, int(os.getenv(name, "") or (os.getenv(legacy, "") if legacy else "") or default)))
     except ValueError:
         return default
 
 
-# "Festix IA" add-on (AI video mode), sold per event apart from the plans: price in COP and videos per purchase.
-IA_PRICE = _int_env("FESTIX_IA_PRICE", 29900, 1000, 10_000_000)
-IA_CREDITS = _int_env("FESTIX_IA_CREDITS", 2, 1, 50)
+# "Invit IA" add-on (AI video mode), sold per event apart from the plans: price in COP and videos per purchase.
+IA_PRICE = _int_env("INVIT_IA_PRICE", 29900, 1000, 10_000_000, "FESTIX_IA_PRICE")
+IA_CREDITS = _int_env("INVIT_IA_CREDITS", 2, 1, 50, "FESTIX_IA_CREDITS")
 # OpenAI-compatible LLM that writes the narration of AI-mode videos (all three needed; without them the template script is used).
 AI_API_KEY = os.getenv("AI_API_KEY", "")
 AI_BASE_URL = os.getenv("AI_BASE_URL", "").rstrip("/")

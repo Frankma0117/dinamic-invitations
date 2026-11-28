@@ -51,9 +51,9 @@ def all_orders() -> list:
 
 def item_info(item: str) -> dict | None:
     """{'kind': 'plan'|'pack'|'addon', 'plan': plan id, 'qty': n, 'price': COP, 'name': ...} for a purchasable item.
-    The add-on 'festix-ia' (AI video, per event): qty = videos granted to the event, price from settings."""
-    if item == plans.ADDON_IA:
-        return {"kind": "addon", "plan": "", "qty": IA_CREDITS, "price": IA_PRICE, "name": f"Festix IA ({IA_CREDITS} videos)"}
+    The add-on 'invit-ia' (AI video, per event): qty = videos granted to the event, price from settings."""
+    if item in (plans.ADDON_IA, plans.ADDON_IA_LEGACY):
+        return {"kind": "addon", "plan": "", "qty": IA_CREDITS, "price": IA_PRICE, "name": f"Invit IA ({IA_CREDITS} videos)"}
     if item in plans.PAID_IDS:
         p = plans.get(item)
         return {"kind": "plan", "plan": item, "qty": 1, "price": p["price"], "name": f"Plan {p['name']}"}
@@ -68,13 +68,13 @@ def create_order(user: dict, item: str, event_id: str | None) -> dict:
     if not info:
         raise ApiError(400, "Ese plan o paquete no existe", "invalid_item")
     if info["kind"] == "addon" and not event_id:
-        raise ApiError(400, "Festix IA se compra para una invitación en particular", "invalid_item")
+        raise ApiError(400, "Invit IA se compra para una invitación en particular", "invalid_item")
     if event_id:
         ev = store.get(event_id)
         if info["kind"] == "pack" or not ev or store.owner_of(ev) != user["id"]:
             raise ApiError(404, "No existe esa invitación", "not_found")
         if info["kind"] == "addon" and not store.plan_of(ev).get("event_video"):
-            raise ApiError(403, "Festix IA está disponible para invitaciones con plan Evento o Pro.", "plan")
+            raise ApiError(403, "Invit IA está disponible para invitaciones con plan Evento o Pro.", "plan")
     o = {"id": secrets.token_hex(8), "user": user["id"], "item": item, "event_id": event_id or "",
          "amount": info["price"], "currency": CURRENCY, "status": "pending",
          "provider": "wompi" if wompi_enabled() else "manual", "reference": "", "created_at": time.time(), "paid_at": None}

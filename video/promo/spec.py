@@ -1,4 +1,4 @@
-"""Guion y spec del reel de publicidad de Festix (9x16). Puro, sin red ni navegador: lo usan build_promo.py y los tests."""
+"""Guion y spec del reel de publicidad de Invit (9x16). Puro, sin red ni navegador: lo usan build_promo.py y los tests."""
 import json
 from pathlib import Path
 
@@ -10,7 +10,7 @@ LEAD = 0.9                  # segundos desde el inicio de la escena hasta que ar
 SECONDS = 6.0               # duración base de cada escena
 MAX_SUB = 140               # caracteres por frase
 MAX_LABEL_WORDS = 3
-URL = "invitaciones.cania.app"
+URL = "invit.cania.app"
 
 THEME = {"bg": "#f3ecdd", "paper": "#fbf7ee", "ink": "#1c1a15", "primary": "#2f5d50", "envelope": "#f3e6c8",
          "seal": "#c8643c", "sealInk": "#fbf7ee", "dark": False}
@@ -30,8 +30,8 @@ PHONES = [
      [("hoja", "Tarjetas con QR")]),
     ("editor-notify", "Avisos de Canix", "Canix te escribe por WhatsApp si faltan confirmaciones, 7 y 2 días antes.",
      [("switch", "Avisos activados"), ("tel", "Tu WhatsApp")]),
-    ("editor-video", "Video de tu invitación", "Convierte tu invitación en video. Festix IA, un extra de pago aparte, anima tus fotos.",
-     [("modos", "Extra: Festix IA"), ("generar", "Genera tu video")]),
+    ("editor-video", "Video de tu invitación", "Convierte tu invitación en video. Invit IA, un extra de pago aparte, anima tus fotos.",
+     [("modos", "Extra: Invit IA"), ("generar", "Genera tu video")]),
 ]
 
 

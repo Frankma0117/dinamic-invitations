@@ -1,4 +1,4 @@
-"""Capturas REALES de Festix para el reel de publicidad (datos ficticios, móvil 390x844).
+"""Capturas REALES de Invit para el reel de publicidad (datos ficticios, móvil 390x844).
 
 Levanta el backend con una carpeta de datos temporal, crea una boda demo, toma las capturas con Chrome (Playwright)
 y escribe `shots/<nombre>.jpg` + `shots/boxes.json` (cajas en fracciones 0-1 de cada captura, para los recuadros).
@@ -74,7 +74,7 @@ def start_server(data: Path, port: int) -> subprocess.Popen:
 def main() -> None:
     from playwright.sync_api import sync_playwright
     SHOTS.mkdir(exist_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix="festix-promo-"))
+    tmp = Path(tempfile.mkdtemp(prefix="invit-promo-"))
     data = tmp / "data"
     data.mkdir()
     ev = seed(data)

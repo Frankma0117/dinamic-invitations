@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Publica el dominio (único paso con sudo). Crea SOLO su propio sitio nginx y el certificado HTTPS.
-#   sudo bash /opt/invitaciones/scripts/sudo-setup.sh invitaciones.cania.app
+#   sudo bash /opt/invit/scripts/sudo-setup.sh invit.cania.app
 # Requisito: el DNS del dominio apunta a la IP del VPS (*.cania.app ya lo hace).
 set -euo pipefail
-host="${1:-invitaciones.cania.app}"
+host="${1:-invit.cania.app}"
 port="${2:-5700}"
-conf="/etc/nginx/sites-available/invitaciones-$host"
+conf="/etc/nginx/sites-available/invit-$host"
 
 if [ ! -e "$conf" ]; then
   cat > "$conf" <<NGINX
@@ -26,7 +26,7 @@ server {
 NGINX
   echo "Sitio creado: $conf"
 fi
-ln -sf "$conf" "/etc/nginx/sites-enabled/invitaciones-$host"
+ln -sf "$conf" "/etc/nginx/sites-enabled/invit-$host"
 nginx -t
 systemctl reload nginx
 certbot --nginx -d "$host" --redirect --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring

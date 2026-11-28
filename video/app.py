@@ -1,4 +1,4 @@
-"""Servicio lateral de video de Festix.
+"""Servicio lateral de video de Invit.
 
 POST /render {spec, job{voice, music}} -> encola (un render a la vez, en un hilo, con nice 10)
 GET  /jobs/{id}          -> {state, progress, error, warning}
@@ -39,7 +39,7 @@ ALLOWED = {
 }
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 
-app = FastAPI(title="festix-video", docs_url=None, redoc_url=None)
+app = FastAPI(title="invit-video", docs_url=None, redoc_url=None)
 jobs: dict[str, dict] = {}
 jobs_lock = threading.Lock()
 pending: "queue.Queue[tuple[dict, dict]]" = queue.Queue()

@@ -261,5 +261,5 @@ export function renderInvitation(cfg, ctx) {
     art && h('div', { class: 'corner tl', 'aria-hidden': 'true', svg: art }),
     art && h('div', { class: 'corner br', 'aria-hidden': 'true', svg: art }),
     parts,
-    ctx.brand && h('footer', { class: 'brand-foot' }, h('a', { href: 'https://invitaciones.cania.app', target: '_blank', rel: 'noopener' }, 'Hecho con ♥ en Invitaciones · cania.app'))));
+    ctx.brand && h('footer', { class: 'brand-foot' }, h('a', { href: 'https://invit.cania.app', target: '_blank', rel: 'noopener' }, 'Hecho con ♥ en Invit · cania.app'))));
 }

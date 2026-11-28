@@ -27,10 +27,10 @@ Publicación: `config.video.show` (interruptor del editor) y que exista el video
 `_video` y la invitación sirve `/api/i/{slug}/video/{9x16|16x9}.mp4` y `poster.jpg` (solo lectura, con Range y caché).
 Sin video o con el interruptor apagado responde 404 y la invitación no pinta nada.
 
-## Modo IA (Festix IA)
+## Modo IA (Invit IA)
 
-Add-on aparte (no incluido en Evento ni Pro): la IA anima las fotos y narra el video. Se compra por invitación (`festix-ia`,
-`FESTIX_IA_CREDITS` videos por compra, precio `FESTIX_IA_PRICE`); el saldo vive en el evento (`ia_credits`) y el admin lo ajusta con
+Add-on aparte (no incluido en Evento ni Pro): la IA anima las fotos y narra el video. Se compra por invitación (`invit-ia`,
+`INVIT_IA_CREDITS` videos por compra, precio `INVIT_IA_PRICE`); el saldo vive en el evento (`ia_credits`) y el admin lo ajusta con
 `POST /api/admin/events/{id}/ia-credits {qty}`.
 
 - API: `POST /api/events/{id}/video {mode:"ia"}`. 403 `ia_plan` sin créditos, 503 `ia_down` sin `FAL_KEY`. Voz y música van activas.

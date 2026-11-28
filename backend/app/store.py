@@ -161,7 +161,7 @@ def apply_plan(event_id: str, plan_id: str) -> dict:
         return ev
 
 
-# ---------- Festix IA add-on (credits per event) ----------
+# ---------- Invit IA add-on (credits per event) ----------
 # ev["addons"]["event_video_ia"] = {"credits": videos left, "total": videos ever granted}. Missing = never bought.
 
 def ia_state(ev: dict) -> dict:
@@ -174,7 +174,7 @@ def ia_credits(ev: dict) -> int:
 
 
 def add_ia_credits(event_id: str, qty: int) -> dict:
-    """Grant (or, with a negative qty, take away) Festix IA videos; never below 0. KeyError if the event doesn't exist."""
+    """Grant (or, with a negative qty, take away) Invit IA videos; never below 0. KeyError if the event doesn't exist."""
     with _lock:
         ev = get(event_id)
         if not ev:

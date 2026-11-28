@@ -1,4 +1,4 @@
-"""Narration written by an OpenAI-compatible LLM for AI-mode videos (Festix IA).
+"""Narration written by an OpenAI-compatible LLM for AI-mode videos (Invit IA).
 
 It only improves the phrases that carry no facts (cover intro, one line per photo, closing). Everything that states a date,
 a countdown, a place, the program or the dress code always comes from the template script, so the model can't invent data.

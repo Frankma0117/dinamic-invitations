@@ -473,8 +473,9 @@ h1 em { animation: none; }
 .pick__g p { color: var(--muted); font-size: 15px; }
 .pick__n { margin-top: 14px; color: var(--muted); font-size: 14.5px; max-width: 70ch; }
 @media (max-width: 760px) { .pick__g { grid-template-columns: 1fr; } }
-.mascot { width: 110px; height: auto; display: block; margin: 0 auto 10px; }
-@media (prefers-reduced-motion: no-preference) { .mascot { animation: mascot-bob 3.6s var(--ease) infinite; } @keyframes mascot-bob { 50% { transform: translateY(-6px) rotate(-2deg); } } }
+.mascot { width: 132px; height: auto; display: block; margin: 0 auto 10px; }
+.mascot--hero { width: 104px; margin: 0 0 18px; }
+@media (prefers-reduced-motion: no-preference) { .mascot .eye { transform-box: fill-box; transform-origin: center; animation: mascot-blink 6s var(--ease) infinite; } @keyframes mascot-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } } }
 .cta { text-align: center; }
 
 /* Botones transparentes (cristal) y fotos en todas las tarjetas de funciones */
@@ -483,7 +484,7 @@ h1 em { animation: none; }
 .b--photo.b--wide, .b--photo.b--accent { background: linear-gradient(0deg, rgb(20 18 13 / .88), rgb(20 18 13 / .25) 70%), linear-gradient(160deg, rgb(47 93 80 / .35), transparent), var(--ph) center / cover; }
 .b--photo .b__ic { background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .32); box-shadow: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 
-/* Extra: Festix IA (se compra aparte; no forma parte de ningún plan) */
+/* Extra: Invit IA (se compra aparte; no forma parte de ningún plan) */
 .ia-extra { margin-top: 8px; }
 .ia-extra__card { background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); padding: 22px 24px; display: grid; gap: 6px; max-width: 640px; }
 .ia-extra__t { font: 600 22px/1.25 var(--serif); margin: 0; }

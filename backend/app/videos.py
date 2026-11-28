@@ -359,7 +359,7 @@ def ia_available() -> bool:
 
 def request(ev: dict, plan: dict, voice: bool = False, music: bool = False, mode: str = "normal", free_ia: bool = False) -> dict:
     """Queues a render. ApiError 429 when there is one active or 3 in the last 24 h (2 with audio); 503 if the service is down.
-    mode="ia" (Festix IA): takes 1 credit of the event once it's sure to be queued (403 ia_plan without credits; `free_ia` = admin,
+    mode="ia" (Invit IA): takes 1 credit of the event once it's sure to be queued (403 ia_plan without credits; `free_ia` = admin,
     nothing charged) and gives it back if the service fails right away. The AI videos' narration/music don't count in the audio limit."""
     event_id = ev["id"]
     ia = mode == "ia"
@@ -379,7 +379,7 @@ def request(ev: dict, plan: dict, voice: bool = False, music: bool = False, mode
         charged = False
         if ia:
             if not free_ia and not store.use_ia_credit(event_id):
-                raise ApiError(403, "No te quedan videos de Festix IA en esta invitación. Obtén Festix IA para generar otro.", "ia_plan")
+                raise ApiError(403, "No te quedan videos de Invit IA en esta invitación. Obtén Invit IA para generar otro.", "ia_plan")
             charged = not free_ia
             job.update(ia=True, charged=charged)
         try:

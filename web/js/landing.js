@@ -20,7 +20,7 @@ const FALLBACK = {
   currency: 'COP',
   plans: [
     { id: 'gratis', name: 'Gratis', price: 0, tagline: 'Para probar tu primera invitación', max_guests: 15, days: 30, video_mb: 0, rsvp_panel: false, rsvp_export: false, custom_slug: false, brand: true,
-      features: ['Hasta 15 invitados con enlace propio', 'Todas las plantillas y temas', 'Vigente 30 días', 'Conteo de confirmaciones', 'Lleva la marca «Hecho con Festix»'] },
+      features: ['Hasta 15 invitados con enlace propio', 'Todas las plantillas y temas', 'Vigente 30 días', 'Conteo de confirmaciones', 'Lleva la marca «Hecho con Invit»'] },
     { id: 'evento', name: 'Evento', price: 39900, tagline: 'Una invitación completa para tu celebración', max_guests: 100, days: 180, video_mb: 150, rsvp_panel: true, rsvp_export: false, custom_slug: true, brand: false,
       features: ['Hasta 100 invitados con enlace propio', 'Video de hasta 150 MB y música', 'Sin marca de Canix', 'Lista completa de confirmaciones', 'Enlace personalizado', 'Vigente 6 meses'] },
     { id: 'pro', name: 'Pro', price: 69900, tagline: 'Para bodas y eventos grandes', max_guests: 400, days: 365, video_mb: 600, rsvp_panel: true, rsvp_export: true, custom_slug: true, brand: false,
@@ -31,7 +31,7 @@ const FALLBACK = {
     { id: 'pro-x3', name: 'Paquete 3 Pro', plan: 'pro', qty: 3, price: 179900, saving_pct: 14 },
     { id: 'pro-x10', name: 'Paquete 10 Pro', plan: 'pro', qty: 10, price: 489000, saving_pct: 30 },
   ],
-  addons: [{ id: 'festix-ia', name: 'Festix IA', price: 29900, credits: 2 }],
+  addons: [{ id: 'invit-ia', name: 'Invit IA', price: 29900, credits: 2 }],
   payments: { wompi: true },
 };
 const HOT = 'evento';
@@ -79,7 +79,7 @@ function renderPlans(d) {
     ['Lista de confirmaciones', (p) => (p.rsvp_panel ? 'Completa' : 'Solo el conteo')],
     ['Descarga en Excel (CSV)', (p) => (p.rsvp_export ? 'Sí' : 'No')],
     ['Enlace personalizado', (p) => (p.custom_slug ? 'Sí' : 'No')],
-    ['Marca de Festix', (p) => (p.brand ? 'Sí' : 'Sin marca')],
+    ['Marca de Invit', (p) => (p.brand ? 'Sí' : 'Sin marca')],
   ];
   $('#cmp').innerHTML = `<table><thead><tr><th scope="col"><span class="sr">Concepto</span></th>${d.plans.map((p) => `<th scope="col">${esc(p.name)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([l, f]) => `<tr><th scope="row" style="font-weight:400;text-align:left;color:var(--muted)">${l}</th>${d.plans.map((p) => `<td>${esc(f(p))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -97,7 +97,7 @@ function renderPlans(d) {
     }).join('');
     $('#packs-box').hidden = false;
   }
-  const ia = Array.isArray(d.addons) ? d.addons.find((a) => a.id === 'festix-ia') : null;
+  const ia = Array.isArray(d.addons) ? d.addons.find((a) => a.id === 'invit-ia') : null;
   if (ia) {
     const n = Number(ia.credits) || 1;
     $('#ia-line').innerHTML = `<b>${cop(ia.price)}</b> por ${n} ${n === 1 ? 'video' : 'videos'} con voz y música`;

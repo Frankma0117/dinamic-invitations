@@ -1,4 +1,4 @@
-# Servicio lateral de video de Festix: Chromium (Playwright) dibuja la escena cuadro por cuadro y ffmpeg arma el MP4.
+# Servicio lateral de video de Invit: Chromium (Playwright) dibuja la escena cuadro por cuadro y ffmpeg arma el MP4.
 FROM mcr.microsoft.com/playwright/python:v1.49.1-jammy
 
 RUN apt-get update \

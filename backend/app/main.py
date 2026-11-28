@@ -273,7 +273,7 @@ def admin_grant(uid: str, body: dict = Body(...)):
 
 @app.post("/api/admin/events/{event_id}/ia-credits", dependencies=admin)
 def admin_ia_credits(event_id: str, body: dict = Body(...)):
-    """Gives (or, with a negative qty, takes away) Festix IA videos of an invitation."""
+    """Gives (or, with a negative qty, takes away) Invit IA videos of an invitation."""
     try:
         qty = int(body.get("qty", 1))
     except (TypeError, ValueError):
@@ -578,7 +578,7 @@ def _video_status(ev: dict) -> dict:
     st = videos.status(ev["id"])
     st.update(ia_credits=store.ia_credits(store.get(ev["id"]) or ev), ia_available=videos.ia_available(), ia_price=payments.IA_PRICE,
               ia_pack=payments.IA_CREDITS, ia_max_photos=videos.IA_MAX_PHOTOS,
-              ia_note="Cada video con Festix IA usa 1 crédito (se devuelve si falla). Anima hasta "
+              ia_note="Cada video con Invit IA usa 1 crédito (se devuelve si falla). Anima hasta "
                       f"{videos.IA_MAX_PHOTOS} fotos y puede tardar varios minutos.")
     return st
 
@@ -591,13 +591,13 @@ async def event_video_start(event_id: str, body: dict | None = Body(None), p: di
     if mode not in ("normal", "ia"):
         raise ApiError(400, "Modo de video inválido", "invalid_mode")
     ia = mode == "ia"
-    # Festix IA: voice and music are on by default (and don't need the Pro plan: they're part of the add-on)
+    # Invit IA: voice and music are on by default (and don't need the Pro plan: they're part of the add-on)
     voice, music = (body.get("voice") is not False, body.get("music") is not False) if ia else (body.get("voice") is True, body.get("music") is True)
     if ia:
         if p["role"] != "admin" and store.ia_credits(ev) < 1:
-            raise ApiError(403, "No tienes videos de Festix IA en esta invitación. Obtén Festix IA para que la IA anime tus fotos y narre el video.", "ia_plan")
+            raise ApiError(403, "No tienes videos de Invit IA en esta invitación. Obtén Invit IA para que la IA anime tus fotos y narre el video.", "ia_plan")
         if not videos.ia_available():
-            raise ApiError(503, "Festix IA no está disponible por ahora. Genera el video normal o inténtalo más tarde.", "ia_down")
+            raise ApiError(503, "Invit IA no está disponible por ahora. Genera el video normal o inténtalo más tarde.", "ia_down")
     else:
         if (voice or music) and p["role"] != "admin" and not store.plan_of(ev).get("event_video_audio"):
             raise ApiError(403, "La voz narrada y la música del video están disponibles en el plan Pro.", "plan")

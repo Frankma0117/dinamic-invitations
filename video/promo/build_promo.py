@@ -1,10 +1,10 @@
-"""Arma el reel de publicidad de Festix (9x16, 1080x1920) con el mismo motor de video, sin pasar por la API de eventos.
+"""Arma el reel de publicidad de Invit (9x16, 1080x1920) con el mismo motor de video, sin pasar por la API de eventos.
 
 Uso (desde la raíz del repo):  python video/promo/build_promo.py
   - Con FAL_KEY en el entorno: voz (Chris) + música, y el reel se alarga lo que la voz necesite.
   - Sin FAL_KEY: sin voz, con subtítulos grandes.
   - CHROME_PATH opcional (en Windows usa Chrome instalado). DATA_DIR opcional (caché de voz); por defecto video/promo/.cache.
-Salida: video/promo/out/festix-promo-9x16.mp4 y festix-promo-poster.jpg
+Salida: video/promo/out/invit-promo-9x16.mp4 y invit-promo-poster.jpg
 """
 import os
 import socket
@@ -63,8 +63,8 @@ def main() -> None:
     spec = promo.build_spec(durations or None)
 
     OUT.mkdir(exist_ok=True)
-    video, poster = OUT / "festix-promo-9x16.mp4", OUT / "festix-promo-poster.jpg"
-    silent = OUT / "festix-promo-9x16.silent.mp4" if files else video
+    video, poster = OUT / "invit-promo-9x16.mp4", OUT / "invit-promo-poster.jpg"
+    silent = OUT / "invit-promo-9x16.silent.mp4" if files else video
     exe = os.getenv("CHROME_PATH") or (CHROME_WIN if Path(CHROME_WIN).is_file() else None)
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
@@ -86,7 +86,7 @@ def main() -> None:
 
     if files:
         clips = [(files[sc["sub"]], s["start"] + sc["lead"]) for sc, s in zip(spec["scenes"], scenes)]
-        track = OUT / "festix-promo.track.m4a"
+        track = OUT / "invit-promo.track.m4a"
         try:
             subprocess.run(audio.mix_command(clips, music, total, track), check=True, timeout=600)
             subprocess.run(audio.mux_command(silent, track, video), check=True, timeout=300)

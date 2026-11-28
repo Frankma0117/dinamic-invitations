@@ -1,4 +1,4 @@
-"""Modo IA (Festix IA): anima cada foto con image-to-video de fal.ai y deja los cuadros listos para el escenario.
+"""Modo IA (Invit IA): anima cada foto con image-to-video de fal.ai y deja los cuadros listos para el escenario.
 
 Todo lo que toca a fal para el video vive aquí. FAL_KEY solo se lee del entorno y nunca se escribe en registros ni respuestas.
 Caché en DATA_DIR/voicecache/ai-<sha256>.mp4 (clave: modelo + guion de movimiento + bytes de la imagen reducida).
