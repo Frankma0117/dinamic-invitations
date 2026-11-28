@@ -850,7 +850,7 @@ function vpDraw() {
   };
   const full = photos.length >= VP_MAX;
   const rec = titles.length ? `Para ${ev.kind.label.toLowerCase()} recomendamos ${titles.length} fotos: ${titles.map((t, i) => `Foto ${i + 1}, ${t.toLowerCase()}`).join('; ')}.` : '';
-  box.replaceChildren(
+  box.replaceChildren(...[
     h('h4', { class: 'vp-title' }, 'Fotos del video'),
     h('p', { class: 'hint' }, `Hasta ${VP_MAX} fotos propias, en el orden en que salen. ${photos.length ? '' : 'Sin fotos propias se usan las de la portada y el álbum. '}${rec}`),
     rows.length ? h('div', { class: 'vp-list' }, rows) : null,
@@ -860,7 +860,7 @@ function vpDraw() {
     h('label', { class: `switch${hasVideo ? '' : ' off'}` },
       h('input', { type: 'checkbox', checked: !!cfg.video.show && hasVideo, disabled: !hasVideo || null, onchange: e => { cfg.video.show = e.target.checked; changed(); } }),
       h('i'), 'Mostrar el video en la invitación'),
-    hasVideo ? null : h('p', { class: 'hint' }, 'Genera el video para poder mostrarlo en la invitación.'));
+    hasVideo ? null : h('p', { class: 'hint' }, 'Genera el video para poder mostrarlo en la invitación.')].filter(Boolean));
 }
 
 async function vidLoad() {
