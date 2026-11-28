@@ -161,6 +161,19 @@ function motion() {
 
 function init() {
   splitHero(); motion();
+  const applyTheme = (t) => {
+    document.documentElement.dataset.theme = t;
+    document.getElementById('tc')?.setAttribute('content', t === 'light' ? '#faf5ec' : '#0d0a0f');
+    document.querySelectorAll('.theme').forEach((b) => b.setAttribute('aria-label', t === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'));
+    try { localStorage.setItem('theme', t); } catch (e) { /* sin almacenamiento */ }
+  };
+  applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  document.querySelectorAll('.theme').forEach((b) => b.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light')));
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const px = [...document.querySelectorAll('.blob')];
+    let tick = false;
+    addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => { const y = scrollY; px.forEach((el, i) => { el.style.translate = `0 ${Math.round(y * (0.08 + i * 0.05))}px`; }); tick = false; }); }, { passive: true });
+  }
   const nav = $('#nav'), burger = $('#burger'), menu = $('#menu');
   const setMenu = (o) => { burger.setAttribute('aria-expanded', String(o)); burger.setAttribute('aria-label', o ? 'Cerrar menú' : 'Abrir menú'); menu.classList.toggle('is-open', o); };
   burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));

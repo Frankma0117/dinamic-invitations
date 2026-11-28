@@ -6,8 +6,8 @@
 <title>Invitaciones digitales con sobre animado y confirmación por WhatsApp | Invitaciones</title>
 <meta name="description" content="Crea invitaciones digitales para bodas, quince años, grados y fiestas: sobre animado, un enlace único por invitado y confirmaciones en tu panel. Pago único en pesos, sin suscripción.">
 <link rel="canonical" href="https://invitaciones.cania.app/">
-<meta name="theme-color" content="#fbfaff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#070b18" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0d0a0f" id="tc">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else document.documentElement.dataset.theme="dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_CO">
 <meta property="og:site_name" content="Invitaciones">
@@ -35,7 +35,7 @@
 <header class="nav" id="nav">
   <div class="wrap nav__in">
     <a class="brand" href="/" aria-label="Invitaciones, inicio">
-      <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b5bff"/><stop offset=".55" stop-color="#a259ff"/><stop offset="1" stop-color="#ff7ab6"/></linearGradient></defs><rect x="4" y="14" width="56" height="38" rx="9" fill="url(#lg1)"/><path d="M8 20l24 17 24-17" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="32" cy="38" r="5" fill="#2de2a6"/></svg>
+      <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a2340"/><stop offset=".55" stop-color="#b84a6b"/><stop offset="1" stop-color="#d9b36c"/></linearGradient></defs><rect x="4" y="14" width="56" height="38" rx="9" fill="url(#lg1)"/><path d="M8 20l24 17 24-17" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="32" cy="38" r="5" fill="#f0d9a6"/></svg>
       <span>Invitaciones</span>
     </a>
     <nav class="nav__links" id="menu" aria-label="Principal">
@@ -43,16 +43,17 @@
       <a href="#como">Cómo funciona</a>
       <a href="#planes">Planes</a>
       <a href="#preguntas">Preguntas</a>
-      <a class="nav__ecosystem" href="https://cania.app">cania.app</a>
       <div class="nav__cta-m">
         <a class="btn btn--ghost" href="/panel">Entrar</a>
         <a class="btn btn--primary" href="/panel?registro=1">Crear mi invitación</a>
       </div>
     </nav>
     <div class="nav__cta">
+      <button class="theme" id="theme" type="button" aria-label="Cambiar a modo claro"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="t-moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/><g class="t-sun" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></g></svg></button>
       <a class="btn btn--ghost" href="/panel">Entrar</a>
       <a class="btn btn--primary" href="/panel?registro=1">Crear mi invitación</a>
     </div>
+    <button class="theme theme--m" id="theme-m" type="button" aria-label="Cambiar a modo claro"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="t-moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/><g class="t-sun" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></g></svg></button>
     <button class="nav__burger" id="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú"><span></span><span></span></button>
   </div>
 </header>
@@ -183,19 +184,19 @@
     <p class="eyebrow">Funciones</p>
     <h2 id="h-fu">Todo lo que una invitación de papel no puede hacer</h2>
     <div class="bento">
-      <article class="b b--wide"><h3>Sobre, díptico o telón</h3><p>Tres aperturas animadas para que el primer segundo ya se sienta como una ocasión.</p></article>
-      <article class="b"><h3>Video y música</h3><p>Sube tu video o pon la canción de la pareja.</p></article>
+      <article class="b b--hero"><h3>Sobre, díptico o telón</h3><p>Tres aperturas animadas para que el primer segundo ya se sienta como una ocasión.</p></article>
+      <article class="b b--wide"><h3>Video y música</h3><p>Sube tu video o pon la canción de la pareja.</p></article>
       <article class="b"><h3>Vista previa en WhatsApp</h3><p>El enlace muestra el nombre del invitado antes de abrirlo.</p></article>
-      <article class="b b--wide"><h3>Confirmación con panel y CSV</h3><p>Quién viene, con cuántos acompañantes y cuántos cupos le diste a cada uno. Todo descargable.</p></article>
+      <article class="b b--tall"><h3>Confirmación con panel y CSV</h3><p>Quién viene, con cuántos acompañantes y cuántos cupos le diste a cada uno. Todo descargable.</p></article>
       <article class="b"><h3>Cuenta regresiva</h3><p>Los días que faltan, en vivo.</p></article>
       <article class="b"><h3>Ubicación y mapa</h3><p>Un toque y abre la ruta.</p></article>
       <article class="b"><h3>Código de vestimenta</h3><p>Para que nadie llegue en jean a la boda.</p></article>
       <article class="b"><h3>Itinerario</h3><p>Ceremonia, cena, baile: la hora de cada cosa.</p></article>
-      <article class="b"><h3>Galería</h3><p>Fotos de la pareja o del cumpleañero.</p></article>
+      <article class="b b--wide"><h3>Galería</h3><p>Fotos de la pareja o del cumpleañero.</p></article>
       <article class="b"><h3>Agregar al calendario</h3><p>Se guarda en el celular con su recordatorio.</p></article>
       <article class="b"><h3>Cupos por invitado</h3><p>Tú decides cuántas personas puede confirmar cada enlace.</p></article>
       <article class="b"><h3>Claro y oscuro</h3><p>Se adapta al teléfono de quien la abre.</p></article>
-      <article class="b b--wide"><h3>Sin instalar nada</h3><p>Se abre en el navegador, en cualquier celular. Tus invitados no descargan una app y tú no mandas PDFs pesados.</p></article>
+      <article class="b b--wide b--accent"><h3>Sin instalar nada</h3><p>Se abre en el navegador, en cualquier celular. Tus invitados no descargan una app y tú no mandas PDFs pesados.</p></article>
     </div>
   </div>
 </section>
@@ -256,7 +257,7 @@
 <footer class="foot">
   <div class="wrap foot__in">
     <div>
-      <a class="brand" href="/"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b5bff"/><stop offset=".55" stop-color="#a259ff"/><stop offset="1" stop-color="#ff7ab6"/></linearGradient></defs><rect x="4" y="14" width="56" height="38" rx="9" fill="url(#lg2)"/><path d="M8 20l24 17 24-17" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="32" cy="38" r="5" fill="#2de2a6"/></svg><span>Invitaciones</span></a>
+      <a class="brand" href="/"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a2340"/><stop offset=".55" stop-color="#b84a6b"/><stop offset="1" stop-color="#d9b36c"/></linearGradient></defs><rect x="4" y="14" width="56" height="38" rx="9" fill="url(#lg2)"/><path d="M8 20l24 17 24-17" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="32" cy="38" r="5" fill="#2de2a6"/></svg><span>Invitaciones</span></a>
       <p class="foot__p">Invitaciones digitales con sobre animado y confirmación de asistencia. Hecho en Colombia.</p>
     </div>
     <nav aria-label="Producto"><h3>Producto</h3><a href="#plantillas">Plantillas</a><a href="#como">Cómo funciona</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas</a><a href="/panel">Entrar al panel</a></nav>
