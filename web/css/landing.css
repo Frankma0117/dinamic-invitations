@@ -441,3 +441,11 @@ h1 em { animation: none; }
 .cta { background: #0b080d; } .cta::before { background: radial-gradient(circle, #7a2340, #3a0f20 70%); } .cta::after { background: radial-gradient(circle, #d9b36c, #7a2340 70%); opacity: .35; }
 .foot { background: #0b080d; color: #f4ecdf; } .foot h3::before { color: var(--gold); }
 :root[data-theme="light"] h1 em .w { background: linear-gradient(100deg, #7a2340, #b84a6b 50%, #9a7424); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Fase 2: captura real en el bento */
+.b__shot { width: calc(100% + 48px); max-width: none; margin: -26px -24px 18px; height: 230px; object-fit: cover; object-position: top left; border-bottom: 1px solid var(--glass-b); }
+.b--tall { justify-content: flex-start; }
+@media (max-width: 900px) { .b__shot { height: 200px; } }
+
+.b--photo { background: linear-gradient(0deg, rgb(11 8 13 / .88), rgb(11 8 13 / .25) 70%), linear-gradient(160deg, rgb(122 35 64 / .35), transparent), var(--ph) center / cover; background-attachment: scroll; color: #f4ecdf; }
+.b--photo h3 { color: #fff; } .b--photo p { color: #eadfd0; }

@@ -171,8 +171,9 @@ function init() {
   document.querySelectorAll('.theme').forEach((b) => b.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light')));
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const px = [...document.querySelectorAll('.blob')];
+    const ph = [...document.querySelectorAll('.b--photo')];
     let tick = false;
-    addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => { const y = scrollY; px.forEach((el, i) => { el.style.translate = `0 ${Math.round(y * (0.08 + i * 0.05))}px`; }); tick = false; }); }, { passive: true });
+    addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => { const y = scrollY; px.forEach((el, i) => { el.style.translate = `0 ${Math.round(y * (0.08 + i * 0.05))}px`; }); ph.forEach((el) => { const r = el.getBoundingClientRect(); const k = (r.top + r.height / 2 - innerHeight / 2) / innerHeight; el.style.backgroundPosition = `center ${Math.round(50 + Math.max(-1, Math.min(1, k)) * 22)}%`; }); tick = false; }); }, { passive: true });
   }
   const nav = $('#nav'), burger = $('#burger'), menu = $('#menu');
   const setMenu = (o) => { burger.setAttribute('aria-expanded', String(o)); burger.setAttribute('aria-label', o ? 'Cerrar menú' : 'Abrir menú'); menu.classList.toggle('is-open', o); };
