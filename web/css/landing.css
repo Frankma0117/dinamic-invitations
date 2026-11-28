@@ -473,8 +473,8 @@ h1 em { animation: none; }
 .pick__g p { color: var(--muted); font-size: 15px; }
 .pick__n { margin-top: 14px; color: var(--muted); font-size: 14.5px; max-width: 70ch; }
 @media (max-width: 760px) { .pick__g { grid-template-columns: 1fr; } }
-.lacre { width: 110px; height: auto; display: block; margin: 0 auto 10px; }
-@media (prefers-reduced-motion: no-preference) { .lacre { animation: lacre-bob 3.6s var(--ease) infinite; } @keyframes lacre-bob { 50% { transform: translateY(-6px) rotate(-2deg); } } }
+.mascot { width: 110px; height: auto; display: block; margin: 0 auto 10px; }
+@media (prefers-reduced-motion: no-preference) { .mascot { animation: mascot-bob 3.6s var(--ease) infinite; } @keyframes mascot-bob { 50% { transform: translateY(-6px) rotate(-2deg); } } }
 .cta { text-align: center; }
 
 /* Botones transparentes (cristal) y fotos en todas las tarjetas de funciones */
