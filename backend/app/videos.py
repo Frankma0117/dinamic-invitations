@@ -13,7 +13,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import album, ogimage
+from . import album, ogimage, video_kinds
 from .errors import ApiError
 from . import settings
 from .settings import DATA_DIR, VIDEO_URL, VIDEOS_DIR, WEB_DIR
@@ -21,7 +21,7 @@ from .settings import DATA_DIR, VIDEO_URL, VIDEOS_DIR, WEB_DIR
 FAL_KEY = settings.FAL_KEY
 
 FORMATS = ("9x16", "16x9")
-MAX_PHOTOS = 8
+MAX_PHOTOS = video_kinds.MAX_PHOTOS
 MAX_PER_DAY = 3
 MAX_AUDIO_PER_DAY = 2
 STALE_SECONDS = 45 * 60                 # an "active" job older than this is considered lost
@@ -79,6 +79,14 @@ def _count_es(n: int) -> str:
     return s[:-1] if s.endswith("uno") else s
 
 
+def _clock(raw) -> str:
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", raw or "") if isinstance(raw, str) else None
+    if not m:
+        return ""
+    hh = int(m[1])
+    return f"{hh % 12 or 12}:{m[2]} {'a. m.' if hh < 12 else 'p. m.'}"
+
+
 def _when(event: dict, now: datetime | None = None) -> dict:
     """Spanish date/time text and days left (None when the date is missing, invalid or past)."""
     out = {"date": "", "time": "", "days_left": None, "spoken": ""}
@@ -88,10 +96,7 @@ def _when(event: dict, now: datetime | None = None) -> dict:
         return out
     out["date"] = f"{WEEKDAYS[d.weekday()]} {d.day} de {MONTHS[d.month - 1]} de {d.year}"
     out["spoken"] = f"{WEEKDAYS[d.weekday()]} {'primero' if d.day == 1 else num_es(d.day)} de {MONTHS[d.month - 1]} de {num_es(d.year)}"
-    m = re.fullmatch(r"(\d{1,2}):(\d{2})", event.get("time") or "")
-    if m:
-        hh, mm = int(m[1]), m[2]
-        out["time"] = f"{hh % 12 or 12}:{mm} {'a. m.' if hh < 12 else 'p. m.'}"
+    out["time"] = _clock(event.get("time"))
     today = (now or datetime.now(timezone.utc)).astimezone(_tz(event.get("tz"))).date()
     left = (d - today).days
     out["days_left"] = left if left >= 0 else None
@@ -123,16 +128,18 @@ def _is_dark(hex_color: str) -> bool:
     return (0.299 * r + 0.587 * g + 0.114 * b) < 110
 
 
-PHOTO_LINES = ["Momentos que queremos compartir contigo.", "Recuerdos que hacen especial este día.",
-               "Gracias por ser parte de esta historia.", "Cada imagen guarda un pedacito de esta celebración."]
+PHOTO_LINES = video_kinds.TONES["calido"]
 
 
-def build_script(name: str, spoken_date: str, days_left: int | None, venue: str, n_photos: int) -> dict:
+def build_script(name: str, spoken_date: str, days_left: int | None, venue: str, n_photos: int,
+                 template: str | None = None, program: list | None = None, dress: str = "") -> dict:
     """One short spoken line per scene, from a template (no LLM). Only real event data; a missing date or venue drops its phrase.
-    Keys match the stage scenes: cover, photo (one line per photo), date, closing."""
+    Keys match the stage scenes: cover, photo (one line per photo), date, countdown, details, program, dress, closing.
+    The tone and the way the event is named come from video_kinds (by template)."""
+    kind = video_kinds.get(template)
     name, venue = (name or "").strip().rstrip(".!?"), (venue or "").strip().rstrip(".!?")
     cover = f"{name}. " if name else ""
-    cover += "Te invitamos a celebrar con nosotros" + (f", el {spoken_date}." if spoken_date else ".")
+    cover += kind["invite"] + (f", el {spoken_date}." if spoken_date else ".")
     if days_left is None:
         count = ""
     elif days_left == 0:
@@ -141,11 +148,20 @@ def build_script(name: str, spoken_date: str, days_left: int | None, venue: str,
         n = min(days_left, 999999)
         count = f"Falta un día." if n == 1 else f"Faltan {_count_es(n)} días."
     place = f"Te esperamos en {venue}." if venue else ""
+    details = place or (f"Te esperamos el {spoken_date}." if spoken_date else "")
+    titles = [str(it).strip().rstrip(".!?;,") for it in (program or []) if str(it).strip()][:4]
+    prog = ""
+    if titles:
+        prog = "El programa del día: " + (titles[0] if len(titles) == 1 else ", ".join(titles[:-1]) + " y " + titles[-1]) + "."
+    dress = (dress or "").strip().rstrip(".!?")
+    lines = video_kinds.TONES[kind["tone"]]
     return {
         "cover": cover,
-        "photo": [PHOTO_LINES[i % len(PHOTO_LINES)] for i in range(n_photos)],
+        "photo": [lines[i % len(lines)] for i in range(n_photos)],
         "date": " ".join(x for x in (count, place) if x),
-        "closing": "Confirma tu asistencia desde la invitación. ¡Te esperamos!",
+        "countdown": count, "details": details, "program": prog,
+        "dress": f"Código de vestimenta: {dress}." if dress else "",
+        "closing": kind["closing"],
     }
 
 
@@ -167,15 +183,37 @@ def build_spec(ev: dict, plan: dict, now: datetime | None = None, audio: dict | 
             seen.add(ref)
             photos.append({"src": ref, "caption": (caption or "")[:60]})
 
-    media = sec.get("media") or {}
-    add((cfg.get("meta") or {}).get("image"))
-    if media.get("kind") == "image":
-        add((media.get("image") or {}).get("src"))
-    for it in (sec.get("gallery") or {}).get("images") or []:
-        add(it.get("src"), it.get("alt", ""))
-    # Album photos (in the album's own order); the guest's name is the caption.
-    for it in album.list_items(ev["id"]):
-        add(f"/album/{ev['id']}/{it['file']}", it.get("name", ""))
+    # Own photos of the video (config.video.photos) win; without them the cover, gallery and album photos are used.
+    for it in (cfg.get("video") or {}).get("photos") or []:
+        if isinstance(it, dict):
+            add(it.get("src"), it.get("caption", ""))
+    if not photos:
+        media = sec.get("media") or {}
+        add((cfg.get("meta") or {}).get("image"))
+        if media.get("kind") == "image":
+            add((media.get("image") or {}).get("src"))
+        for it in (sec.get("gallery") or {}).get("images") or []:
+            add(it.get("src"), it.get("alt", ""))
+        # Album photos (in the album's own order); the guest's name is the caption.
+        for it in album.list_items(ev["id"]):
+            add(f"/album/{ev['id']}/{it['file']}", it.get("name", ""))
+
+    program = []
+    itin = sec.get("itinerary") or {}
+    if itin.get("enabled"):
+        for it in itin.get("items") or []:
+            if isinstance(it, dict) and str(it.get("title") or "").strip():
+                program.append({"time": _clock(it.get("time")), "title": str(it["title"]).strip()[:60]})
+    program = program[:6]
+    dc = sec.get("dresscode") or {}
+    dress = {"text": "", "colors": []}
+    if dc.get("enabled"):
+        dress = {"text": str(dc.get("text") or "").strip()[:120],
+                 "colors": [c for c in (dc.get("colors") or []) if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)][:6]}
+    template = ev.get("template")
+    scenes = video_kinds.plan_scenes(template, n_photos=len(photos), countdown=when["days_left"] is not None,
+                                     details=bool(when["date"] or when["time"] or event.get("venue")),
+                                     program=bool(program), dress=bool(dress["text"] or dress["colors"]))
 
     closing = sec.get("closing") or {}
     spec = {
@@ -185,7 +223,8 @@ def build_spec(ev: dict, plan: dict, now: datetime | None = None, audio: dict | 
         "when": when["date"], "time": when["time"], "days_left": when["days_left"],
         "venue": event.get("venue") or "", "address": event.get("address") or "",
         "closing": closing.get("text") or "", "signature": closing.get("signature") or "",
-        "photos": photos,
+        "photos": photos, "program": program, "dress": dress, "scenes": scenes,
+        "kind": video_kinds.kind_key(template),
         "brand": bool(plan.get("brand")),
         "theme": {
             "bg": th["bg"], "paper": th["paper"], "ink": th["ink"], "primary": th["primary"], "secondary": secondary,
@@ -197,7 +236,8 @@ def build_spec(ev: dict, plan: dict, now: datetime | None = None, audio: dict | 
         spec["audio"] = {"voice": bool(audio.get("voice")), "music": bool(audio.get("music")),
                          "music_style": "elegante" if spec["theme"]["dark"] else "calido"}
     if audio.get("voice"):
-        spec["script"] = build_script(spec["names"] or spec["title"], when["spoken"], when["days_left"], spec["venue"], len(photos))
+        spec["script"] = build_script(spec["names"] or spec["title"], when["spoken"], when["days_left"], spec["venue"], len(photos), template,
+                                     [p["title"] for p in program], dress["text"])
     return spec
 
 
@@ -275,6 +315,25 @@ def status(event_id: str) -> dict:
         "files": files, "poster": f"/api/events/{event_id}/video/poster.jpg" if out_file(event_id, "poster.jpg") else "",
         "updated": int(last["ts"]) if last else 0,
     }
+
+
+def is_shown(ev: dict) -> bool:
+    """The owner switched the video on in the invitation (config.video.show)."""
+    v = (ev.get("config") or {}).get("video")
+    return isinstance(v, dict) and v.get("show") is True
+
+
+def public_info(ev: dict) -> dict | None:
+    """What the guest page needs to show the video: public URLs of the rendered files and a version for the cache. None when there's nothing to show."""
+    if not is_shown(ev):
+        return None
+    slug = ev["slug"]
+    files = {f: f"/api/i/{slug}/video/{f}.mp4" for f in FORMATS if out_file(ev["id"], f + ".mp4")}
+    if not files:
+        return None
+    ver = int(max((out_file(ev["id"], f + ".mp4").stat().st_mtime for f in files), default=0))
+    poster = f"/api/i/{slug}/video/poster.jpg" if out_file(ev["id"], "poster.jpg") else ""
+    return {"files": files, "poster": poster, "v": ver}
 
 
 def audio_available() -> bool:

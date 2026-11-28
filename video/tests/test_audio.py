@@ -128,3 +128,13 @@ def test_real_mix_and_mux_with_synthetic_tones(tmp_path):
     assert only_music.stat().st_size > 0
     with pytest.raises(audio.AudioError):
         audio.add_audio(dict(ctx, voice={}, music=None), scenes, 6.0, video, tmp_path / "x.mp4")
+
+
+def test_script_lines_and_needs_cover_new_scenes():
+    s = dict(SCRIPT, countdown="Faltan 10 días.", details="Te esperamos en el salón.", program="El programa del día: misa.", dress="Código de vestimenta: formal.")
+    lines = audio.script_lines(s)
+    assert lines[-1] == SCRIPT["closing"] and lines.index("Faltan 10 días.") < lines.index("Te esperamos en el salón.") < lines.index("Código de vestimenta: formal.")
+    n = audio.scene_needs(s, {"Faltan 10 días.": 2.0, "Te esperamos en el salón.": 3.0})
+    assert n["countdown"] > 0 and n["details"] > 0 and n["program"] == 0.0 and n["dress"] == 0.0
+    p = audio.placements(s, [{"kind": "details", "idx": 0, "start": 10}, {"kind": "program", "idx": 0, "start": 20}])
+    assert [t for t, _ in p] == ["Te esperamos en el salón.", "El programa del día: misa."]

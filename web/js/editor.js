@@ -149,7 +149,8 @@ addEventListener('beforeunload', e => { if ($('#saveState').classList.contains('
 const sendPreview = debounce((replay = false) => {
   if (!frameReady) return;
   const g = cfg.guests.find(x => x.slug === previewAs);
-  frame.contentWindow.postMessage({ type: 'config', config: cfg, replay, as: g ? { slug: g.slug } : { slug: '', name: 'Laura Gómez' } }, location.origin);
+  const owner = vidPreview();
+  frame.contentWindow.postMessage({ type: 'config', config: owner ? { ...cfg, _video: owner } : cfg, replay, as: g ? { slug: g.slug } : { slug: '', name: 'Laura Gómez' } }, location.origin);
 }, 250);
 
 // Changes that are seen on the envelope: the preview plays the opening again.
@@ -803,7 +804,63 @@ function notifyCard() {
 const vid = { data: null, error: '', busy: false, box: null, timer: 0, fmt: '9x16', voice: false, music: false };
 const VID_STEPS = [[0, 'En cola…'], [10, 'Preparando las escenas…'], [40, 'Grabando el video…'], [90, 'Terminando…']];
 
-function vidApply(data) { vid.data = data; vid.error = ''; vidDraw(); }
+function vidApply(data) { vid.data = data; vid.error = ''; vidDraw(); vpDraw(); sendPreview(); }
+
+// What the preview needs to show the video block (owner URLs); null when it is off or there is no video yet.
+function vidPreview() {
+  const d = vid.data;
+  if (!cfg?.video?.show || !d?.files || !Object.keys(d.files).length) return null;
+  return { files: d.files, poster: d.poster || '', v: d.updated || 0 };
+}
+
+const VP_MAX = 8;
+const vp = { box: null, busy: false };
+
+function vpDraw() {
+  const box = vp.box;
+  if (!box?.isConnected) return;
+  const photos = cfg.video.photos, titles = ev.kind?.photo_titles || [];
+  const hasVideo = !!vid.data?.files && Object.keys(vid.data.files).length > 0;
+  const move = (i, d) => { const j = i + d; if (j < 0 || j >= photos.length) return; [photos[i], photos[j]] = [photos[j], photos[i]]; changed(); vpDraw(); };
+  const up = svg('<path d="m18 15-6-6-6 6"/>'), down = svg('<path d="m6 9 6 6 6-6"/>'), trash = svg('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>');
+  const rows = photos.map((p, i) => h('div', { class: 'vp-row' },
+    h('img', { src: p.src, alt: `Foto ${i + 1}`, loading: 'lazy' }),
+    h('div', { class: 'vp-main' },
+      h('b', null, titles[i] ? `Foto ${i + 1}: ${titles[i]}` : `Foto ${i + 1}`),
+      h('input', { type: 'text', maxlength: 60, value: p.caption || '', placeholder: 'Pie de foto (opcional)', 'aria-label': `Pie de la foto ${i + 1}`,
+        oninput: e => { p.caption = e.target.value; changed(); } })),
+    h('div', { class: 'vp-btns' },
+      h('button', { class: 'btn sm icon', type: 'button', 'aria-label': 'Subir', disabled: i === 0 || null, onclick: () => move(i, -1) }, up),
+      h('button', { class: 'btn sm icon', type: 'button', 'aria-label': 'Bajar', disabled: i === photos.length - 1 || null, onclick: () => move(i, 1) }, down),
+      h('button', { class: 'btn sm icon', type: 'button', 'aria-label': 'Quitar', onclick: () => { photos.splice(i, 1); changed(); vpDraw(); } }, trash))));
+  const input = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
+  input.onchange = async () => {
+    const files = [...input.files].slice(0, VP_MAX - photos.length);
+    vp.busy = true; vpDraw();
+    for (const [n, f] of files.entries()) {
+      toast(`Subiendo foto ${n + 1} de ${files.length}…`, 30000);
+      try {
+        const r = await uploadFile(EVENT_ID, dataUriToBlob(await compressImage(f, { max: 2000 })), 'foto.jpg');
+        photos.push({ src: r.url, caption: '' });
+      } catch (e) { if (!planNotice(e)) toast(e.message); }
+    }
+    vp.busy = false; toast('Fotos agregadas');
+    changed(); vpDraw();
+  };
+  const full = photos.length >= VP_MAX;
+  const rec = titles.length ? `Para ${ev.kind.label.toLowerCase()} recomendamos ${titles.length} fotos: ${titles.map((t, i) => `Foto ${i + 1}, ${t.toLowerCase()}`).join('; ')}.` : '';
+  box.replaceChildren(
+    h('h4', { class: 'vp-title' }, 'Fotos del video'),
+    h('p', { class: 'hint' }, `Hasta ${VP_MAX} fotos propias, en el orden en que salen. ${photos.length ? '' : 'Sin fotos propias se usan las de la portada y el álbum. '}${rec}`),
+    rows.length ? h('div', { class: 'vp-list' }, rows) : null,
+    h('div', null,
+      h('button', { class: 'btn sm', type: 'button', disabled: full || vp.busy || null, onclick: () => input.click() },
+        svg('<path d="M12 5v14"/><path d="M5 12h14"/>'), vp.busy ? 'Subiendo…' : full ? `Máximo ${VP_MAX} fotos` : 'Agregar fotos'), input),
+    h('label', { class: `switch${hasVideo ? '' : ' off'}` },
+      h('input', { type: 'checkbox', checked: !!cfg.video.show && hasVideo, disabled: !hasVideo || null, onchange: e => { cfg.video.show = e.target.checked; changed(); } }),
+      h('i'), 'Mostrar el video en la invitación'),
+    hasVideo ? null : h('p', { class: 'hint' }, 'Genera el video para poder mostrarlo en la invitación.'));
+}
 
 async function vidLoad() {
   clearTimeout(vid.timer);
@@ -880,7 +937,9 @@ function videoCard() {
     vid.box.append(h('p', { class: 'hint' }, 'Cargando…'));
     setTimeout(vidLoad, 30);
   }
-  return card({ icon, title: 'Video del evento', sub: 'Un resumen listo para compartir' }, vid.box);
+  vp.box = h('div', { class: 'vp-box' });
+  if (!locked) setTimeout(vpDraw, 0);
+  return card({ icon, title: 'Video del evento', sub: 'Un resumen listo para compartir' }, vp.box, vid.box);
 }
 
 function shareTab() {
@@ -999,7 +1058,7 @@ async function boot() {
   let data;
   try { data = await api(`/api/events/${EVENT_ID}`); }
   catch (e) { panel.replaceChildren(h('p', null, e.message, ' ', h('a', { href: '/panel' }, 'Volver al panel'))); return; }
-  ev = { title: data.title, slug: data.slug, updated: data.updated_at, plan: data.plan, limits: data.limits || null, expired: !!data.expired };
+  ev = { title: data.title, slug: data.slug, updated: data.updated_at, plan: data.plan, limits: data.limits || null, expired: !!data.expired, kind: data.kind || null };
   cfg = normalize(data.config);
   fixSlugs(cfg.guests);
   document.title = `${ev.title} · Editor`;

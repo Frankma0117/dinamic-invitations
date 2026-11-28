@@ -199,6 +199,27 @@ function videoBlock(v, ctx) {
   return sec('media', null, h('figure', { class: 'video' }, el));
 }
 
+/** Video of the event (rendered by the video service), shown only when the owner turned it on. ctx.video = { files: {'9x16', '16x9'}, poster, v }. */
+function eventVideo(v, ctx) {
+  const files = v?.files || {};
+  if (!files['9x16'] && !files['16x9']) return null;
+  const wide = () => !!files['16x9'] && (!files['9x16'] || window.matchMedia('(min-width: 900px)').matches);
+  const pick = () => (wide() ? files['16x9'] : files['9x16']) + (v.v ? `?v=${v.v}` : '');
+  const box = h('figure', { class: 'ev-video' });
+  const poster = h('button', { class: 'vid-poster', type: 'button', 'aria-label': 'Reproducir el video', style: v.poster ? { 'background-image': `url("${v.poster}${v.v ? `?v=${v.v}` : ''}")` } : null },
+    h('span', { class: 'play', svg: ICONS.play }));
+  poster.onclick = () => {
+    ctx.music?.pause();
+    const el = h('video', { src: pick(), poster: v.poster || null, controls: true, playsinline: true, preload: 'auto' });
+    box.classList.toggle('wide', wide());
+    poster.replaceWith(el);
+    el.play().catch(() => {});
+  };
+  box.classList.toggle('wide', wide());
+  box.append(poster);
+  return sec('evvideo', null, box);
+}
+
 function carousel(imgs) {
   const track = h('div', { class: 'car-track', tabindex: '0', 'aria-label': 'Galería: desliza para ver más' },
     imgs.map((im, i) => h('div', { class: 'car-slide' }, h('img', { src: im.src, alt: im.alt || `Foto ${i + 1}`, loading: 'lazy', decoding: 'async' }))));
@@ -218,6 +239,7 @@ function carousel(imgs) {
 /** Returns the <main> with every visible section. ctx: { guest, seats, decor, music }. */
 export function renderInvitation(cfg, ctx) {
   const parts = [];
+  let videoDone = false;
   for (const id of SECTION_ORDER) {
     const s = cfg.sections[id];
     if (!s?.enabled) continue;
@@ -225,6 +247,10 @@ export function renderInvitation(cfg, ctx) {
     if (!el) continue;
     if (parts.length && id !== 'countdown' && id !== 'calendar') parts.push(h('div', { class: 'divider', 'aria-hidden': 'true', 'data-reveal': '', svg: sectionDivider(ctx.decor) }));
     parts.push(el);
+    if (!videoDone && ctx.video && (id === 'message' || (id === 'header' && !cfg.sections.message?.enabled))) {
+      const ev = eventVideo(ctx.video, ctx);
+      if (ev) { parts.push(h('div', { class: 'divider', 'aria-hidden': 'true', 'data-reveal': '', svg: sectionDivider(ctx.decor) }), ev); videoDone = true; }
+    }
   }
   if (cfg.album?.enabled) {
     if (parts.length) parts.push(h('div', { class: 'divider', 'aria-hidden': 'true', svg: sectionDivider(ctx.decor) }));

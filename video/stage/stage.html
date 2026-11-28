@@ -31,6 +31,12 @@
   .brand { font-size: 36px; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
   .note { font-size: 66px; line-height: 1.2; text-wrap: balance; }
   .sig { font-family: 'Script', cursive; font-size: 110px; color: var(--primary); line-height: 1.1; }
+  .prog { display: flex; flex-direction: column; gap: 26px; width: fit-content; max-width: 100%; margin: 0 auto; }
+  .prog-row { display: flex; align-items: baseline; justify-content: flex-start; gap: 30px; font-size: 54px; line-height: 1.2; }
+  .prog-t { flex: none; min-width: 230px; text-align: right; color: var(--primary); font-weight: 600; }
+  .prog-n { text-align: left; text-wrap: balance; }
+  .swatches { display: flex; gap: 26px; justify-content: center; }
+  .swatches i { width: 92px; height: 92px; border-radius: 50%; border: 3px solid var(--paper); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 25%, transparent); }
   svg.env { width: 420px; height: auto; }
 </style>
 </head>

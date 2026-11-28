@@ -33,6 +33,7 @@ export const DEFAULTS = {
 
   // src: file/URL or "builtin:<id>" (sfx.js MELODIES). duringVideo: 'music' = the music plays and the invitation video
   // is silent; 'video' = the video's own sound, the music starts on "Continuar".
+  video: { show: false, photos: [] },                               // video del evento: show = mostrarlo en la invitación; photos = [{ src, caption }]
   music: { enabled: false, src: '', title: '', volume: 0.6, duringVideo: 'music' },
   sections: {
     // pretitle → title → names (subtitle); then greeting + the guest's name ("Querida tutora · Carolina").
@@ -76,7 +77,7 @@ export function normalize(cfg) {
   if (hd && !('pretitle' in hd)) { hd.pretitle = hd.greeting || ''; hd.greeting = ''; hd.guestPosition = 'after'; }
   const c = merge(DEFAULTS, raw);
   // A list that arrived as an object ({"0": {...}, "1": {...}}) is turned back into a list.
-  for (const [obj, key] of [[c, 'guests'], [c.sections.itinerary, 'items'], [c.sections.gallery, 'images'], [c.sections.dresscode, 'colors']]) {
+  for (const [obj, key] of [[c, 'guests'], [c.sections.itinerary, 'items'], [c.sections.gallery, 'images'], [c.sections.dresscode, 'colors'], [c.video, 'photos']]) {
     if (!Array.isArray(obj[key])) obj[key] = obj[key] && typeof obj[key] === 'object' ? Object.values(obj[key]) : [];
   }
   return c;

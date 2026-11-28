@@ -97,6 +97,12 @@ p { margin: 0 0 .9em; }
 .vid-poster { display: grid; place-items: center; padding: 0; border: 0; background: #111 center / cover; cursor: pointer; }
 .vid-poster .play { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--primary); color: var(--paper); box-shadow: 0 8px 26px rgba(0, 0, 0, .4); transition: transform .2s; }
 .vid-poster:hover .play { transform: scale(1.08); }
+.ev-video { margin: 4px auto; width: min(100%, 360px); aspect-ratio: 9 / 16; border-radius: calc(var(--radius) - 6px); overflow: hidden; background: #000; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.ev-video.wide { width: 100%; max-width: 760px; aspect-ratio: 16 / 9; }
+.ev-video .vid-poster, .ev-video video { display: block; width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; background: #000; }
+.ev-video .vid-poster { background-color: var(--primary); }
+@media (min-width: 900px) { .ev-video:not(.wide) { max-width: 320px; } }
+@media (prefers-reduced-motion: reduce) { .ev-video .vid-poster .play { transition: none; } .ev-video .vid-poster:hover .play { transform: none; } }
 .vid-poster .play svg { width: 32px; height: 32px; margin-left: 4px; }
 
 /* ---------- Fecha, hora, lugar ---------- */

@@ -180,6 +180,27 @@ def clean_notify(raw) -> dict:
     return {"enabled": raw.get("enabled") is True and bool(phone), "phone": phone}
 
 
+VIDEO_PHOTO_SRC = re.compile(r"/(media|album)/[a-z0-9]{6,20}/[\w.-]+|/assets/(?:[\w-]+/)*[\w.-]+")
+
+
+def clean_video(raw) -> dict:
+    """Event video settings: {show: bool, photos: [{src, caption}]} (at most 8 photos of this site's own files, caption <= 60 chars)."""
+    raw = raw if isinstance(raw, dict) else {}
+    src_list = raw.get("photos")
+    if isinstance(src_list, dict):
+        src_list = list(src_list.values())
+    photos: list = []
+    for it in src_list if isinstance(src_list, list) else []:
+        if not isinstance(it, dict) or not isinstance(it.get("src"), str):
+            continue
+        src = it["src"].split("?")[0]
+        if ".." in src or len(src) > 200 or not VIDEO_PHOTO_SRC.fullmatch(src) or any(p["src"] == src for p in photos):
+            continue
+        cap = it.get("caption")
+        photos.append({"src": src, "caption": " ".join(cap.split())[:60] if isinstance(cap, str) else ""})
+    return {"show": raw.get("show") is True, "photos": photos[:8]}
+
+
 def save(event_id: str, *, config=None, title=None, slug=None) -> dict:
     with _lock:
         ev = get(event_id)
@@ -188,6 +209,8 @@ def save(event_id: str, *, config=None, title=None, slug=None) -> dict:
         if config is not None:
             if isinstance(config.get("album"), dict) and "challenges" in config["album"]:
                 config["album"]["challenges"] = clean_challenges(config["album"]["challenges"])
+            if "video" in config:
+                config["video"] = clean_video(config["video"])
             if "notify" in config:
                 config["notify"] = clean_notify(config["notify"])
             ev["config"] = config

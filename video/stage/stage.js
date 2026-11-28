@@ -1,5 +1,7 @@
 // Escenario del video del evento. Lo maneja el render: window.load(spec) -> window.ready -> window.stageAt(t) (determinista).
-// Escenas: portada, fotos (hasta 8, fundido lento), fecha/cuenta regresiva y cierre con el sobre (la mascota, siempre quieta).
+// Escenas (spec.scenes, segun el tipo de evento; sin spec.scenes se usa el orden clasico): cover, photo (hasta 8, fundido lento),
+// date (cuenta regresiva + lugar y hora), countdown, details (lugar y hora), program (itinerario), dress (vestimenta)
+// y closing con el sobre (la mascota, siempre quieta).
 (() => {
   const FADE = 1.3;            // fundido entre escenas
   const PHOTO_SECONDS = 5.5;
@@ -7,6 +9,8 @@
     calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
     clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
     pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    shirt: '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
+    list: '<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>',
     heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   };
 
@@ -93,25 +97,28 @@
     });
   }
 
-  function dateScene(spec) {
-    if (!spec.when && !spec.venue && spec.days_left == null) return null;
+  // mode: 'all' = cuenta regresiva + datos (escena "date"), 'count' = solo cuenta regresiva, 'details' = solo lugar y hora.
+  function dateScene(spec, mode = 'all') {
+    const d = spec.days_left;
+    const showCount = mode !== 'details' && d != null, showRows = mode !== 'count';
+    if (mode === 'count' && d == null) return null;
+    if (showRows && !spec.when && !spec.time && !spec.venue && !showCount) return null;
     return addScene('', sc => {
       const col = el('div', 'col');
       sc.node.appendChild(col);
-      const d = spec.days_left;
-      if (d != null) {
+      if (showCount) {
         if (d === 0) { col.appendChild(reveal(sc, el('div', 'ttl count-t', '¡Hoy es el gran día!'), 0.6)); }
         else {
           col.appendChild(reveal(sc, el('div', 'pre', d === 1 ? 'Falta' : 'Faltan'), 0.6));
           col.appendChild(reveal(sc, el('div', 'count-n', String(d)), 1.2, 1.8));
           col.appendChild(reveal(sc, el('div', 'count-t', d === 1 ? 'día' : 'días'), 2.0));
         }
-        const rule = el('div', 'rule'); rule.append(el('i'), el('b'), el('i')); col.appendChild(reveal(sc, rule, 2.6, 1.2, 0));
-      } else {
+        if (showRows) { const rule = el('div', 'rule'); rule.append(el('i'), el('b'), el('i')); col.appendChild(reveal(sc, rule, 2.6, 1.2, 0)); }
+      } else if (showRows) {
         col.appendChild(reveal(sc, el('div', 'nam', 'Te esperamos'), 0.6, 1.8));
         sc.fits = () => fit(col.firstElementChild, 1, 140, 60);
       }
-      let at = 3.0;
+      let at = showCount ? 3.0 : 1.8;
       const row = (name, main, sub) => {
         const r = el('div', 'row'), t = el('span');
         t.appendChild(document.createTextNode(main));
@@ -119,9 +126,53 @@
         r.append(icon(name), t);
         col.appendChild(reveal(sc, r, at)); at += 0.8;
       };
-      if (spec.when) row('calendar', spec.when);
-      if (spec.time) row('clock', spec.time);
-      if (spec.venue) row('pin', spec.venue, spec.address);
+      if (showRows) {
+        if (spec.when) row('calendar', spec.when);
+        if (spec.time) row('clock', spec.time);
+        if (spec.venue) row('pin', spec.venue, spec.address);
+      }
+    });
+  }
+
+  function programScene(spec) {
+    const items = (spec.program || []).slice(0, 6);
+    if (!items.length) return null;
+    return addScene('', sc => {
+      const col = el('div', 'col');
+      sc.node.appendChild(col);
+      col.appendChild(reveal(sc, icon('list'), 0.4, 1.4, 0));
+      const ttl = el('div', 'nam', 'Programa');
+      col.appendChild(reveal(sc, ttl, 0.9, 1.8));
+      const rule = el('div', 'rule'); rule.append(el('i'), el('b'), el('i')); col.appendChild(reveal(sc, rule, 1.6, 1.2, 0));
+      const list = el('div', 'prog');
+      items.forEach((it, i) => {
+        const r = el('div', 'prog-row');
+        r.append(el('span', 'prog-t', it.time || ''), el('span', 'prog-n', it.title));
+        list.appendChild(reveal(sc, r, 2.2 + i * 0.7));
+      });
+      col.appendChild(list);
+      sc.fits = () => fit(ttl, 1, 140, 60);
+    });
+  }
+
+  function dressScene(spec) {
+    const d = spec.dress || {};
+    const colors = (d.colors || []).slice(0, 6);
+    if (!d.text && !colors.length) return null;
+    return addScene('', sc => {
+      const col = el('div', 'col');
+      sc.node.appendChild(col);
+      col.appendChild(reveal(sc, icon('shirt'), 0.4, 1.4, 0));
+      const ttl = el('div', 'nam', 'Vestimenta');
+      col.appendChild(reveal(sc, ttl, 0.9, 1.8));
+      const rule = el('div', 'rule'); rule.append(el('i'), el('b'), el('i')); col.appendChild(reveal(sc, rule, 1.6, 1.2, 0));
+      if (d.text) col.appendChild(reveal(sc, el('div', 'note', d.text), 2.2));
+      if (colors.length) {
+        const sw = el('div', 'swatches');
+        colors.forEach(c => { const i = el('i'); i.style.background = c; sw.appendChild(i); });
+        col.appendChild(reveal(sc, sw, 3.0));
+      }
+      sc.fits = () => fit(ttl, 1, 140, 60);
     });
   }
 
@@ -159,17 +210,27 @@
     for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
 
     await Promise.all([document.fonts.load('600 60px Title'), document.fonts.load('60px Script')]);
-    const photos = [];
+    const photos = [];                       // alineadas con spec.photos; null = esa foto no cargó
     for (const p of spec.photos || []) {
       const url = '/f/' + p.src;
-      if (await loadImage(url)) photos.push({ url, caption: p.caption || '' });
+      photos.push((await loadImage(url)) ? { url, caption: p.caption || '' } : null);
     }
 
-    cover(spec, land).kind = 'cover';
-    photos.forEach((p, i) => { const sc = photo(spec, p, land); sc.kind = 'photo'; sc.idx = i; });
-    const ds = dateScene(spec);
-    if (ds) ds.kind = 'date';
-    closing(spec).kind = 'closing';
+    const hasDate = !!(spec.when || spec.venue || spec.days_left != null);
+    const plan = Array.isArray(spec.scenes) && spec.scenes.length ? spec.scenes : [
+      { kind: 'cover' }, ...photos.map((_, i) => ({ kind: 'photo', photo: i })), ...(hasDate ? [{ kind: 'date' }] : []), { kind: 'closing' }];
+    for (const def of plan) {
+      let sc = null, idx = 0;
+      if (def.kind === 'cover') sc = cover(spec, land);
+      else if (def.kind === 'photo') { idx = def.photo || 0; const p = photos[idx]; if (p) sc = photo(spec, p, land); }
+      else if (def.kind === 'date') sc = dateScene(spec, 'all');
+      else if (def.kind === 'countdown') sc = dateScene(spec, 'count');
+      else if (def.kind === 'details') sc = dateScene(spec, 'details');
+      else if (def.kind === 'program') sc = programScene(spec);
+      else if (def.kind === 'dress') sc = dressScene(spec);
+      else if (def.kind === 'closing') sc = closing(spec);
+      if (sc) { sc.kind = def.kind; sc.role = def.role || ''; sc.idx = idx; sc.base = Number(def.seconds) > 0 ? Number(def.seconds) : 0; }
+    }
 
     // Tiempos: cada escena se solapa FADE con la anterior; la portada y el cierre se quedan un poco más.
     // Con voz narrada, spec.timing trae lo que necesita cada frase (arranque + frase + aire) y la escena se alarga si hace falta.
@@ -181,14 +242,14 @@
     };
     let t = 0;
     S.scenes.forEach((sc, i) => {
-      const dur = Math.max(i === 0 ? 8.5 : i === S.scenes.length - 1 ? 8 : sc.kb ? PHOTO_SECONDS : 8, need(sc));
+      const dur = Math.max(sc.base || (i === 0 ? 8.5 : i === S.scenes.length - 1 ? 8 : sc.kb ? PHOTO_SECONDS : 8), need(sc));
       sc.start = t; sc.end = t + dur;
       t = sc.end - FADE;
     });
     S.total = S.scenes[S.scenes.length - 1].end;
     S.posterAt = 5.5;
     window.total = S.total;
-    window.sceneList = S.scenes.map(sc => ({ kind: sc.kind, idx: sc.idx || 0, start: sc.start, end: sc.end }));
+    window.sceneList = S.scenes.map(sc => ({ kind: sc.kind, role: sc.role || '', idx: sc.idx || 0, start: sc.start, end: sc.end }));
     window.posterAt = S.posterAt;
     S.scenes.forEach(sc => { sc.node.style.visibility = 'visible'; sc.node.style.opacity = '1'; sc.fits && sc.fits(); });
     window.stageAt(0);

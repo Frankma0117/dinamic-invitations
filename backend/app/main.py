@@ -19,7 +19,7 @@ from starlette.background import BackgroundTask
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import album, auth, media, ogimage, pages, payments, plans, reminders, rsvp, store, users, videos
+from . import album, auth, media, ogimage, pages, payments, plans, reminders, rsvp, store, users, video_kinds, videos
 from .errors import ApiError
 from .settings import ALBUM_DIR, BASE_URL, CHUNK_MAX, MEDIA_DIR, PAY_WHATSAPP, RESERVED, WEB_DIR
 
@@ -346,7 +346,8 @@ def create_event(p: dict = User, body: dict = Body(...)):
 def get_event(event_id: str, p: dict = User):
     ev = _event(event_id, p)
     return {"id": ev["id"], "slug": ev["slug"], "title": ev["title"], "config": ev["config"], "updated_at": ev["updated_at"],
-            "owner": store.owner_of(ev), **store.plan_fields(ev)}
+            "owner": store.owner_of(ev), "template": ev.get("template", ""), "kind": video_kinds.describe(ev.get("template")),
+            **store.plan_fields(ev)}
 
 
 @app.put("/api/events/{event_id}")
@@ -668,9 +669,24 @@ async def public_album_add(slug: str, request: Request, name: str = "", challeng
 def public_config(slug: str):
     ev = _live(slug)
     cfg = {**ev["config"], "_plan": {"brand": bool(store.plan_of(ev)["brand"])}}
+    vid = videos.public_info(ev)
+    cfg["video"] = {"show": bool(vid)}              # the photos used to make the video are not needed by the guest page
+    if vid:
+        cfg["_video"] = vid
     if "album" in cfg:                               # effective: also needs a plan that includes it
         cfg["album"] = {**(cfg["album"] if isinstance(cfg["album"], dict) else {}), "enabled": _album_on(ev)}
     return JSONResponse(cfg, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/i/{slug}/video/{name}")
+def public_video(slug: str, name: str):
+    """Event video shown inside the invitation: read-only, only while the owner has it switched on. Range requests (streaming) are served by FileResponse."""
+    ev = _live(slug)
+    path = videos.out_file(ev["id"], name) if videos.is_shown(ev) else None
+    if not path:
+        raise HTTPException(404, "Esta invitación no tiene video")
+    return FileResponse(path, media_type="image/jpeg" if name.endswith(".jpg") else "video/mp4",
+                        headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
 
 
 @app.post("/api/i/{slug}/rsvp")

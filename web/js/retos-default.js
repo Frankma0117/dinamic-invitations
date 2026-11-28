@@ -11,7 +11,8 @@ export const RETOS_DEFAULT = [
   'Una foto de los pies de toda tu mesa',
 ];
 
-export function retosFor(custom, count = RETOS_DEFAULT.length) {
+export function retosFor(custom, count = RETOS_DEFAULT.length, byKind = []) {
   const own = (Array.isArray(custom) ? custom : []).map(x => String(x?.text ?? x ?? '').trim()).filter(Boolean);
-  return [...own, ...RETOS_DEFAULT.filter(r => !own.includes(r))].slice(0, count);
+  const typed = (Array.isArray(byKind) ? byKind : []).filter(r => !own.includes(r));      // the ones of this event type come right after the owner's
+  return [...own, ...typed, ...RETOS_DEFAULT.filter(r => !own.includes(r) && !typed.includes(r))].slice(0, count);
 }

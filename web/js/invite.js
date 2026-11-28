@@ -51,7 +51,8 @@ function render(raw, { replay = false, as } = {}) {
   music = createMusic(cfg.music);
   const ctx = { guest: name, seats: Number(guest?.seats) || 0, decor: theme.decor, music,
     preview: PREVIEW, slug: document.querySelector('meta[name="event"]')?.content || '',
-    guestSlug: guest?.slug || document.querySelector('meta[name="guest-slug"]')?.content || '', brand: !!raw?._plan?.brand };
+    guestSlug: guest?.slug || document.querySelector('meta[name="guest-slug"]')?.content || '', brand: !!raw?._plan?.brand,
+    video: raw?._video || null };
   app.replaceChildren(renderInvitation(cfg, ctx));
   window.scrollTo(0, 0);
 

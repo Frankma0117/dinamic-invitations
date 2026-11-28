@@ -51,10 +51,13 @@ def lead_of(kind: str) -> float:
     return LEAD.get(kind, LEAD_DEFAULT)
 
 
+SINGLE = ("date", "countdown", "details", "program", "dress")      # una frase por escena, ademas de cover, photo[] y closing
+
+
 def script_lines(script: dict) -> list[str]:
     """Textos distintos del guion, en orden y sin vacíos."""
     out: list[str] = []
-    for text in [script.get("cover"), *(script.get("photo") or []), script.get("date"), script.get("closing")]:
+    for text in [script.get("cover"), *(script.get("photo") or []), *[script.get(k) for k in SINGLE], script.get("closing")]:
         if isinstance(text, str) and text.strip() and text not in out:
             out.append(text.strip())
     return out
@@ -75,12 +78,14 @@ def scene_needs(script: dict, durations: dict[str, float]) -> dict:
     def need(kind: str, text) -> float:
         d = durations.get((text or "").strip()) if isinstance(text, str) else None
         return round(lead_of(kind) + d + AIR, 2) if d else 0.0
-    return {
+    out = {
         "cover": need("cover", script.get("cover")),
         "photo": [need("photo", t) for t in script.get("photo") or []],
-        "date": need("date", script.get("date")),
         "closing": need("closing", script.get("closing")),
     }
+    for k in SINGLE:
+        out[k] = need(k, script.get(k))
+    return out
 
 
 def placements(script: dict, scenes: list[dict]) -> list[tuple[str, float]]:

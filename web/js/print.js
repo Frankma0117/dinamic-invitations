@@ -28,14 +28,20 @@ function fit() {                                              // en pantallas es
   document.querySelectorAll('.sheet').forEach(s => { s.style.zoom = z < 1 ? String(z) : ''; });
 }
 
+// Texts by event type (they come from the server: backend/app/video_kinds.py); same wording as before when there is no type.
+const TEXTOS = { album_kicker: 'Álbum de fotos', album_lead: 'Escanea el código y comparte las fotos de la fiesta', card_foot: 'Súbela al álbum',
+  invite_caption: 'Escanea para ver tu invitación', retos: [] };
+const textos = ev => ({ ...TEXTOS, ...(ev.kind?.print || {}) });
+
 function cartel(ev, shortUrl) {
+  const tx = textos(ev);
   const len = ev.title.length;
   const size = len > 40 ? '11mm' : len > 28 ? '14mm' : len > 18 ? '18mm' : '22mm';
   return [h('section', { class: 'sheet cartel', 'data-tema': tema },
-    h('p', { class: 'kicker' }, ic('camera'), 'Álbum de fotos'),
+    h('p', { class: 'kicker' }, ic('camera'), tx.album_kicker),
     h('h2', { class: 'serif', style: { '--tsize': size } }, ev.title),
     qr('album', 'Código QR para subir fotos al álbum'),
-    h('p', { class: 'lead' }, 'Escanea el código y comparte las fotos de la fiesta'),
+    h('p', { class: 'lead' }, tx.album_lead),
     h('p', { class: 'url' }, shortUrl))];
 }
 
@@ -48,7 +54,7 @@ function tarjetas(ev, retos) {                                // 8 cards per A4 
         h('div', { class: 'txt' },
           h('p', { class: 'tag' }, `Reto ${from + i + 1}`),
           h('p', { class: 'reto serif' }, r),
-          h('p', { class: 'ev' }, `Súbela al álbum · ${ev.title}`)))))));
+          h('p', { class: 'ev' }, `${textos(ev).card_foot} · ${ev.title}`)))))));
   }
   return sheets;
 }
@@ -58,7 +64,7 @@ function invitacion(ev) {
     h('div', { class: 'grid invites' }, [0, 1, 2, 3].map(() => h('div', { class: 'cut' },
       h('h2', { class: 'serif' }, ev.title),
       qr('invite', 'Código QR de la invitación'),
-      h('p', null, 'Escanea para ver tu invitación')))))];
+      h('p', null, textos(ev).invite_caption)))))];
 }
 
 const ownCount = c => (Array.isArray(c) ? c : []).filter(x => String(x?.text ?? x ?? '').trim()).length;
@@ -87,7 +93,7 @@ async function boot() {
 
   const shortUrl = `${location.host}/${ev.slug}/`;
   const content = pieza === 'cartel' ? cartel(ev, shortUrl)
-    : pieza === 'tarjetas' ? tarjetas(ev, retosFor(ev.config?.album?.challenges, Math.min(20, Math.max(RETOS_DEFAULT.length, ownCount(ev.config?.album?.challenges)))))
+    : pieza === 'tarjetas' ? tarjetas(ev, retosFor(ev.config?.album?.challenges, Math.min(20, Math.max(RETOS_DEFAULT.length, ownCount(ev.config?.album?.challenges))), textos(ev).retos))
       : invitacion(ev);
   const sheets = h('main', { class: 'sheets' }, content);
 

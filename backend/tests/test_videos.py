@@ -215,7 +215,7 @@ def test_audio_request_goes_to_service(svc, fal):
     _, _, body = svc.calls[0]
     assert body["job"]["voice"] is True and body["job"]["music"] is True
     assert body["spec"]["audio"]["music_style"] in ("calido", "elegante")
-    assert set(body["spec"]["script"]) == {"cover", "photo", "date", "closing"}
+    assert set(body["spec"]["script"]) == {"cover", "photo", "date", "countdown", "details", "program", "dress", "closing"}
 
 
 def test_audio_limit_two_per_day(svc, fal):
