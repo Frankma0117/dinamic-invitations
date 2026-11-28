@@ -722,6 +722,19 @@ function waPreview(guest = null) {
 }
 
 let previewGuest = '';
+function albumCard() {
+  const locked = !!ev.limits && ev.limits.album === false;
+  const on = !locked && !!cfg.album?.enabled;
+  const sw = h('label', { class: 'switch' + (locked ? ' off' : '') },
+    h('input', { type: 'checkbox', checked: on, disabled: locked || null, 'aria-label': 'Álbum de fotos del evento',
+      onchange: e => { cfg.album = { ...(cfg.album || {}), enabled: e.target.checked }; changed({ rebuild: true }); } }), h('i'), 'Álbum de fotos del evento');
+  return card({ icon: svg('<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>'), title: 'Álbum del evento', sub: 'Tus invitados suben fotos y todos las ven' },
+    sw,
+    locked
+      ? h('p', { class: 'hint' }, 'Disponible desde el plan Evento. ', h('a', { href: '/panel?planes=1' }, 'Ver planes'))
+      : hint(`Al final de la invitación aparece un álbum donde cada invitado sube sus fotos.${ev.limits?.album_max ? ` Caben hasta ${ev.limits.album_max} fotos.` : ''} Las descargas y el borrado se hacen desde "Álbum" en tu panel.`));
+}
+
 function shareTab() {
   const m = cfg.meta;
   const slugIn = h('input', { type: 'text', value: ev.slug, 'aria-label': 'Dirección', disabled: slugLocked() || null, title: slugLocked() ? 'Tu plan no permite personalizar la dirección' : null, onchange: e => saveNow({ slug: e.target.value }).then(() => { e.target.value = ev.slug; }) });
@@ -747,6 +760,7 @@ function shareTab() {
         ? mediaField('Imagen propia (se recorta a 1200×630)', 'meta.image', { og: true, help: 'En el enlace de cada invitado se usa su propia imagen si la tiene.' })
         : hint('Se dibuja sola con los colores, la letra y el sello de tu invitación, y con el nombre de cada invitado.'),
       field('Texto debajo (opcional)', 'meta.description', { placeholder: 'Toca para abrirla', help: 'El título dice "Nombre, tienes una invitación" (o "Tienes una invitación" en el enlace general).' })),
+    albumCard(),
     card({ icon: '💾', title: 'Copia de seguridad' },
       h('div', null, h('button', { class: 'btn sm', type: 'button', onclick: () => download(`${ev.slug || 'invitacion'}.json`, JSON.stringify(cfg, null, 2)) }, '⬇️ Descargar copia (.json)'))),
   );

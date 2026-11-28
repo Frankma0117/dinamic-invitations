@@ -1,6 +1,7 @@
 // Builds the invitation's sections. A section that is off or empty is not rendered at all.
 import { h, paragraphs, filled, formatDate, formatTime, fillTemplate, waLink, videoEmbed, googleCalendarUrl, downloadIcs } from './util.js';
 import { SECTION_ORDER, eventName } from './config.js';
+import { albumSection } from './album.js';
 import { ornament, sectionDivider, corners, ICONS } from './decor.js';
 
 const icon = (name, cls = 'ic') => h('span', { class: cls, svg: ICONS[name] });
@@ -224,6 +225,10 @@ export function renderInvitation(cfg, ctx) {
     if (!el) continue;
     if (parts.length && id !== 'countdown' && id !== 'calendar') parts.push(h('div', { class: 'divider', 'aria-hidden': 'true', 'data-reveal': '', svg: sectionDivider(ctx.decor) }));
     parts.push(el);
+  }
+  if (cfg.album?.enabled) {
+    if (parts.length) parts.push(h('div', { class: 'divider', 'aria-hidden': 'true', svg: sectionDivider(ctx.decor) }));
+    parts.push(albumSection(ctx));
   }
   const art = corners(ctx.decor);
   return h('main', { class: 'invite' }, h('article', { class: 'card' },

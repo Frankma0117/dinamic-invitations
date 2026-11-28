@@ -12,12 +12,13 @@ import re
 import time
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
+from starlette.background import BackgroundTask
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, media, ogimage, pages, payments, plans, rsvp, store, users
+from . import album, auth, media, ogimage, pages, payments, plans, rsvp, store, users
 from .errors import ApiError
-from .settings import BASE_URL, CHUNK_MAX, MEDIA_DIR, PAY_WHATSAPP, RESERVED, WEB_DIR
+from .settings import ALBUM_DIR, BASE_URL, CHUNK_MAX, MEDIA_DIR, PAY_WHATSAPP, RESERVED, WEB_DIR
 
 app = FastAPI(title="Invitaciones", docs_url=None, redoc_url=None, openapi_url=None)
 auth.ensure_admin()
@@ -453,6 +454,36 @@ def event_rsvp_csv(event_id: str, p: dict = User):
                     headers={"Content-Disposition": f'attachment; filename="confirmaciones-{ev["slug"]}.csv"'})
 
 
+# ---------- Album (panel) ----------
+
+def _album_row(event_id: str, i: dict) -> dict:
+    return {"id": i["id"], "url": f"/album/{event_id}/{i['file']}", "name": i.get("name", ""), "ts": i["ts"],
+            "challenge": i.get("challenge", "")}
+
+
+@app.get("/api/events/{event_id}/album")
+def event_album(event_id: str, p: dict = User):
+    ev = _event(event_id, p)
+    items = album.list_items(event_id)
+    return {"items": [_album_row(event_id, i) for i in items], "count": len(items), "max": store.plan_of(ev)["album_max"]}
+
+
+@app.get("/api/events/{event_id}/album.zip")
+def event_album_zip(event_id: str, p: dict = User):
+    ev = _event(event_id, p)               # allowed even when the plan expired: the owner can download their photos
+    path = album.zip_file(event_id)
+    return FileResponse(path, media_type="application/zip", filename=f"album-{ev['slug']}.zip",
+                        background=BackgroundTask(lambda: path.unlink(missing_ok=True)))
+
+
+@app.delete("/api/events/{event_id}/album/{photo_id}")
+def event_album_delete(event_id: str, photo_id: str, p: dict = User):
+    _event(event_id, p)
+    if not album.remove(event_id, photo_id):
+        raise HTTPException(404, "No existe esa foto")
+    return {"ok": True}
+
+
 # ---------- Public ----------
 
 @app.get("/media/{event_id}/{file}")
@@ -485,10 +516,57 @@ def _live(slug: str) -> dict:
     return ev
 
 
+def _album_on(ev: dict) -> bool:
+    return bool((ev["config"].get("album") or {}).get("enabled")) and bool(store.plan_of(ev)["album"])
+
+
+@app.get("/album/{event_id}/{file}")
+def album_file(event_id: str, file: str):
+    path = ALBUM_DIR / event_id / file
+    if not re.fullmatch(r"[a-z0-9]{6,20}", event_id) or not album.FILE_RE.fullmatch(file) or not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path, media_type=album.MIME[file.rsplit(".", 1)[1]],
+                        headers={"Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff"})
+
+
+@app.get("/api/i/{slug}/album")
+def public_album(slug: str):
+    ev = _live(slug)
+    if not _album_on(ev):
+        return JSONResponse([], headers={"Cache-Control": "no-cache"})
+    return JSONResponse([_album_row(ev["id"], i) for i in album.list_items(ev["id"])], headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/i/{slug}/album")
+async def public_album_add(slug: str, request: Request, name: str = "", challenge: str = ""):
+    ev = _live(slug)
+    plan = store.plan_of(ev)
+    if not _album_on(ev):
+        raise ApiError(403, "El álbum de esta invitación no está habilitado.", "album_off")
+    ip = auth.client_ip(request)
+    if not auth.rate_hit("album", f"{ev['id']}|{ip}", 30, 3600):
+        raise ApiError(429, "Subiste muchas fotos seguidas. Intenta de nuevo más tarde.", "rate_limit")
+    data = await request.body()
+    if not data:
+        raise HTTPException(400, "No llegó ninguna foto")
+    if len(data) > album.MAX_BYTES:
+        raise HTTPException(413, "La foto supera los 4 MB")
+    ext = album.sniff(data)
+    if not ext:
+        raise HTTPException(415, "Solo se permiten fotos JPG, PNG o WEBP")
+    item = album.add(ev["id"], data, ext, name.strip()[:40], challenge.strip()[:80], limit=plan["album_max"])
+    if not item:
+        raise ApiError(409, f"El álbum llegó a su límite de {plan['album_max']} fotos.", "album_full")
+    return _album_row(ev["id"], item)
+
+
 @app.get("/api/i/{slug}")
 def public_config(slug: str):
     ev = _live(slug)
-    return JSONResponse({**ev["config"], "_plan": {"brand": bool(store.plan_of(ev)["brand"])}}, headers={"Cache-Control": "no-cache"})
+    cfg = {**ev["config"], "_plan": {"brand": bool(store.plan_of(ev)["brand"])}}
+    if "album" in cfg:                               # effective: also needs a plan that includes it
+        cfg["album"] = {**(cfg["album"] if isinstance(cfg["album"], dict) else {}), "enabled": _album_on(ev)}
+    return JSONResponse(cfg, headers={"Cache-Control": "no-cache"})
 
 
 @app.post("/api/i/{slug}/rsvp")

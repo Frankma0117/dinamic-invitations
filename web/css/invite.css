@@ -352,3 +352,27 @@ html.iv-turned .music-btn { top: max(16px, env(safe-area-inset-top)); bottom: au
 .brand-foot a:hover, .brand-foot a:focus-visible { color: var(--primary); text-decoration: underline; }
 .rsvp-ok { display: none; margin: 12px 0 0; font-size: .95rem; color: var(--primary); font-weight: 600; }
 .rsvp-ok.on { display: block; }
+
+/* Álbum del evento */
+.sec-album .lead { margin: 0 0 14px; }
+.album-status { min-height: 1.4em; margin: 10px 0 4px; font-size: .95rem; color: var(--primary); font-weight: 600; }
+.album-status.err { color: var(--seal, #9b2f3b); }
+.album-empty { margin: 8px 0 0; font-size: .98rem; }
+.album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+.album-ph { display: block; padding: 0; border: 0; cursor: pointer; aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.album-ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s var(--ease); }
+.album-ph:hover img { transform: scale(1.05); }
+.album-ph:focus-visible, .lb-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 70%, transparent); outline-offset: 2px; }
+.btn:disabled { opacity: .6; cursor: progress; }
+html.lb-open { overflow: hidden; }
+.lb { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(0, 0, 0, .92); }
+.lb figure { margin: 0; max-width: 100vw; display: grid; justify-items: center; gap: 10px; }
+.lb img { max-width: 100vw; max-height: calc(100dvh - 90px); object-fit: contain; }
+.lb-cap { margin: 0; color: #fff; font: 400 .9rem/1.3 var(--font-body); opacity: .85; }
+.lb-btn { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; }
+.lb-btn .ic { color: #fff; }
+.lb-btn:hover { background: rgba(255, 255, 255, .28); }
+.lb-close { top: 12px; right: 12px; }
+.lb-prev { left: 8px; top: 50%; transform: translateY(-50%); }
+.lb-next { right: 8px; top: 50%; transform: translateY(-50%); }
+@media (min-width: 560px) { .album-grid { grid-template-columns: repeat(4, 1fr); } }

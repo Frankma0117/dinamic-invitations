@@ -4,6 +4,7 @@ PLANS = [
     {
         "id": "gratis", "name": "Gratis", "price": 0, "max_guests": 15, "video": False, "video_mb": 0, "audio": False,
         "brand": True, "days": 30, "rsvp_panel": False, "rsvp_export": False, "custom_slug": False,
+        "album": False, "album_max": 0,
         "tagline": "Para probar tu primera invitación",
         "features": ["Hasta 15 invitados con enlace propio", "Todas las plantillas y temas", "Vigente 30 días",
                      "Conteo de confirmaciones", "Lleva la marca «Hecho con Sobrecito»"],
@@ -11,16 +12,18 @@ PLANS = [
     {
         "id": "evento", "name": "Evento", "price": 39900, "max_guests": 100, "video": True, "video_mb": 150, "audio": True,
         "brand": False, "days": 180, "rsvp_panel": True, "rsvp_export": False, "custom_slug": True,
+        "album": True, "album_max": 150,
         "tagline": "Una invitación completa para tu celebración",
         "features": ["Hasta 100 invitados con enlace propio", "Video de hasta 150 MB y música", "Sin marca de Canix",
-                     "Lista completa de confirmaciones", "Enlace personalizado", "Vigente 6 meses"],
+                     "Lista completa de confirmaciones", "Enlace personalizado", "Álbum con fotos de los invitados (hasta 150)", "Vigente 6 meses"],
     },
     {
         "id": "pro", "name": "Pro", "price": 69900, "max_guests": 400, "video": True, "video_mb": 600, "audio": True,
         "brand": False, "days": 365, "rsvp_panel": True, "rsvp_export": True, "custom_slug": True,
+        "album": True, "album_max": 600,
         "tagline": "Para bodas y eventos grandes",
         "features": ["Hasta 400 invitados con enlace propio", "Video de hasta 600 MB y música", "Sin marca de Canix",
-                     "Lista de confirmaciones y exportación a Excel (CSV)", "Enlace personalizado", "Vigente 1 año"],
+                     "Lista de confirmaciones y exportación a Excel (CSV)", "Enlace personalizado", "Álbum con fotos de los invitados (hasta 600)", "Vigente 1 año"],
     },
 ]
 PLAN_IDS = [p["id"] for p in PLANS]
@@ -54,5 +57,6 @@ def pack(pack_id: str) -> dict | None:
 
 
 def limits(plan: dict) -> dict:
-    keys = ("max_guests", "video", "video_mb", "audio", "brand", "days", "rsvp_panel", "rsvp_export", "custom_slug")
+    keys = ("max_guests", "video", "video_mb", "audio", "brand", "days", "rsvp_panel", "rsvp_export", "custom_slug",
+            "album", "album_max")
     return {k: plan[k] for k in keys}

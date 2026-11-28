@@ -202,6 +202,7 @@ function card(ev) {
       h('button', { class: 'btn icon danger', type: 'button', title: 'Eliminar', 'aria-label': 'Eliminar', onclick: () => remove(ev) }, '🗑')),
     h('div', { class: 'ev-actions second' },
       h('button', { class: 'btn sm', type: 'button', onclick: () => rsvpDialog(ev) }, '💬 Confirmaciones'),
+      h('button', { class: 'btn sm', type: 'button', onclick: () => albumDialog(ev) }, ico('camera'), 'Álbum'),
       (plan !== 'pro' || ev.expired) && h('button', { class: 'btn sm gold', type: 'button', onclick: () => plansDialog({ event: ev }) }, '✨ Mejorar plan')));
 }
 
@@ -426,6 +427,57 @@ async function plansDialog({ event = null, highlight = null } = {}) {
       h('div', { class: 'dlg-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => m.d.close() }, 'Cerrar')));
   };
   draw();
+}
+
+/* ---------- Album ---------- */
+
+const ICO = {
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+};
+const ico = k => h('span', { class: 'ico', 'aria-hidden': 'true', svg: `<svg viewBox="0 0 24 24" class="ic">${ICO[k]}</svg>` });
+
+async function albumDialog(ev) {
+  const m = modal('Álbum', { wide: true });
+  let data = null, confirming = null, busy = false;
+  const draw = error => {
+    const items = data?.items || [];
+    const grid = h('div', { class: 'album-adm' }, items.map(it => {
+      const ask = confirming === it.id;
+      return h('figure', { class: `album-tile${ask ? ' asking' : ''}` },
+        h('a', { href: it.url, target: '_blank', rel: 'noopener', 'aria-label': 'Abrir foto' }, h('img', { src: it.url, alt: it.name ? `Foto de ${it.name}` : 'Foto del álbum', loading: 'lazy' })),
+        it.name && h('figcaption', null, it.name),
+        ask
+          ? h('div', { class: 'album-confirm', role: 'alertdialog', 'aria-label': 'Confirmar borrado' },
+            h('span', null, '¿Borrar esta foto?'),
+            h('div', null,
+              h('button', { class: 'btn sm', type: 'button', disabled: busy || null, onclick: () => { confirming = null; draw(); } }, 'No'),
+              h('button', { class: 'btn sm danger-solid', type: 'button', disabled: busy || null, onclick: () => del(it) }, 'Sí, borrar')))
+          : h('button', { class: 'btn icon sm album-del', type: 'button', title: 'Borrar foto', 'aria-label': 'Borrar foto', onclick: () => { confirming = it.id; draw(); } }, ico('trash')));
+    }));
+    m.set(`Álbum · ${ev.title}`,
+      error && h('p', { class: 'error' }, error),
+      data && h('div', { class: 'album-bar' },
+        h('b', null, `${data.count} de ${data.max} fotos`),
+        items.length > 0 && h('a', { class: 'btn sm', href: `/api/events/${ev.id}/album.zip`, download: `album-${ev.slug}.zip` }, ico('download'), 'Descargar todo (.zip)')),
+      data && (items.length
+        ? grid
+        : h('p', { class: 'muted', style: { margin: 0 } }, ev.limits?.album === false
+          ? 'Tu plan no incluye el álbum. Mejóralo para que tus invitados suban fotos.'
+          : 'Todavía no hay fotos. Activa el álbum en el editor (pestaña Compartir) y tus invitados podrán subirlas desde la invitación.')),
+      h('div', { class: 'dlg-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => m.d.close() }, 'Cerrar')));
+  };
+  async function del(it) {
+    busy = true; draw();
+    try {
+      await api(`/api/events/${ev.id}/album/${encodeURIComponent(it.id)}`, { method: 'DELETE' });
+      data.items = data.items.filter(x => x.id !== it.id); data.count = data.items.length; confirming = null;
+      busy = false; draw();
+    } catch (e) { busy = false; confirming = null; draw(); toast(e.message); }
+  }
+  try { data = await api(`/api/events/${ev.id}/album`); draw(); }
+  catch (e) { draw(e.message); }
 }
 
 /* ---------- RSVP ---------- */

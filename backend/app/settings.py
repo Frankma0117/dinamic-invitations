@@ -14,6 +14,7 @@ TMP_DIR = DATA_DIR / "tmp"
 USERS_DIR = DATA_DIR / "users"
 ORDERS_DIR = DATA_DIR / "orders"
 RSVP_DIR = DATA_DIR / "rsvp"
+ALBUM_DIR = DATA_DIR / "album"
 
 FFMPEG = os.getenv("FFMPEG", "ffmpeg")
 FFPROBE = os.getenv("FFPROBE", "ffprobe")
@@ -22,7 +23,7 @@ MAX_UPLOAD_MB = {"image": 25, "audio": 40, "video": 600}
 CHUNK_MAX = 4 * 1024 * 1024 + 1024          # the host nginx accepts 5 MB per request: files travel in 4 MB pieces
 
 # First path segment of an invitation (/<slug>/) can't be one of these.
-RESERVED = {"api", "panel", "css", "js", "assets", "media", "plantillas", "healthz", "favicon.ico", "robots.txt", "_preview", "admin", "login", "og",
+RESERVED = {"api", "panel", "css", "js", "assets", "media", "album", "plantillas", "healthz", "favicon.ico", "robots.txt", "_preview", "admin", "login", "og",
             "planes", "precios", "registro", "sitemap.xml", "demo", "landing", "ayuda", "terminos", "privacidad", "contacto", "pago", "pagos"}
 
 # Payments (all optional: without Wompi keys the checkout falls back to a manual payment through WhatsApp).
@@ -32,5 +33,5 @@ WOMPI_EVENTS_SECRET = os.getenv("WOMPI_EVENTS_SECRET", "")
 WOMPI_ENV = os.getenv("WOMPI_ENV", "sandbox")          # sandbox | production
 PAY_WHATSAPP = re.sub(r"\D", "", os.getenv("PAY_WHATSAPP", ""))   # owner's number for manual payments (digits only)
 
-for d in (EVENTS_DIR, MEDIA_DIR, TMP_DIR, USERS_DIR, ORDERS_DIR, RSVP_DIR):
+for d in (EVENTS_DIR, MEDIA_DIR, TMP_DIR, USERS_DIR, ORDERS_DIR, RSVP_DIR, ALBUM_DIR):
     d.mkdir(parents=True, exist_ok=True)

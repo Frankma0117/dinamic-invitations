@@ -206,7 +206,7 @@ def delete(event_id: str) -> None:
         if p and p.exists():
             p.unlink()
         rsvp.delete(event_id)
-        for base in (MEDIA_DIR, MEDIA_DIR.parent / "og"):     # its files and its preview images
+        for base in (MEDIA_DIR, MEDIA_DIR.parent / "og", MEDIA_DIR.parent / "album"):     # its files and its preview images
             folder = base / event_id
             if _path(event_id) and folder.exists() and folder.parent == base:   # never outside those folders
                 shutil.rmtree(folder)
