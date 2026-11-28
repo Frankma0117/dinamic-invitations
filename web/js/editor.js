@@ -34,7 +34,7 @@ function toast(msg, ms = 2600) {
 let planNoteTimer;
 function planNotice(e) {
   const code = e?.code || '';
-  if (!/^(limit_|expired$|plan$|no_credit$)/.test(code)) return false;
+  if (!/^(limit_|expired$|plan$|no_credit$|ia_plan$)/.test(code)) return false;
   document.querySelector('.plan-note')?.remove();
   const box = h('div', { class: 'plan-note', role: 'alert' },
     h('span', null, e.message || 'Tu plan no permite esto.'),
@@ -801,8 +801,9 @@ function notifyCard() {
 
 /* ---------- Video del evento ---------- */
 
-const vid = { data: null, error: '', busy: false, box: null, timer: 0, fmt: '9x16', voice: false, music: false };
-const VID_STEPS = [[0, 'En cola…'], [10, 'Preparando las escenas…'], [40, 'Grabando el video…'], [90, 'Terminando…']];
+const vid = { data: null, error: '', busy: false, box: null, timer: 0, fmt: '9x16', voice: false, music: false, mode: 'normal', buying: false };
+const SPARK = '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>';
+const VID_STEPS =[[0, 'En cola…'], [10, 'Preparando las escenas…'], [40, 'Grabando el video…'], [90, 'Terminando…']];
 
 function vidApply(data) { vid.data = data; vid.error = ''; vidDraw(); vpDraw(); sendPreview(); }
 
@@ -873,9 +874,50 @@ async function vidLoad() {
 
 async function vidStart() {
   vid.busy = true; vid.error = ''; vidDraw();
-  try { await saveNow(); vidApply(await api(`/api/events/${EVENT_ID}/video`, { method: 'POST', body: { voice: vid.voice && vidAudioOk(), music: vid.music && vidAudioOk() } })); vid.timer = setTimeout(vidLoad, 3000); }
-  catch (e) { vid.error = e.message; if (e.code === 'plan') toast(e.message, 4500); }
+  const ia = vid.mode === 'ia';
+  const body = ia ? { mode: 'ia' } : { voice: vid.voice && vidAudioOk(), music: vid.music && vidAudioOk() };
+  try { await saveNow(); vidApply(await api(`/api/events/${EVENT_ID}/video`, { method: 'POST', body })); vid.timer = setTimeout(vidLoad, 3000); }
+  catch (e) { vid.error = e.message; if (e.code === 'plan') toast(e.message, 4500); else if (e.code === 'ia_plan') planNotice(e); }
   vid.busy = false; vidDraw();
+}
+
+// Festix IA is bought per invitation: card payment redirects; manual payment shows the order number and a WhatsApp link.
+async function vidBuyIa() {
+  vid.buying = true; vidDraw();
+  try {
+    const r = await api('/api/checkout', { method: 'POST', body: { item: 'festix-ia', event_id: EVENT_ID } });
+    if (r.url) { location.href = r.url; return; }
+    if (!r.manual) throw new Error('No pudimos iniciar el pago. Inténtalo de nuevo.');
+    await askDialog(close => h('div', { class: 'dlg' },
+      h('p', { style: { margin: 0, 'font-weight': '600' } }, `Último paso: el pago (pedido #${r.order_id})`),
+      h('p', { class: 'hint' }, 'Escríbenos por WhatsApp con el número de pedido; te indicamos cómo pagar y, al confirmar, tus videos de Festix IA se activan aquí.'),
+      h('div', { style: { display: 'flex', gap: '8px', 'justify-content': 'flex-end' } },
+        h('button', { class: 'btn', type: 'button', onclick: () => close(true) }, 'Cerrar'),
+        r.whatsapp_url ? h('a', { class: 'btn primary', href: r.whatsapp_url, target: '_blank', rel: 'noopener' }, 'Escribir por WhatsApp') : null)));
+  } catch (e) { if (!planNotice(e)) toast(e.message, 4500); }
+  vid.buying = false; vidDraw();
+}
+
+function vidIaPanel() {
+  const d = vid.data || {};
+  const credits = d.ia_credits || 0, down = d.ia_available === false;
+  const money = n => `$${Number(n || 0).toLocaleString('es-CO')}`;
+  const buy = h('button', { class: `btn${credits ? ' sm' : ' primary'}`, type: 'button', disabled: vid.buying || null, onclick: vidBuyIa },
+    svg(SPARK), vid.buying ? 'Un momento…' : credits ? 'Obtener más' : `Obtener Festix IA${d.ia_price ? ` · ${money(d.ia_price)}` : ''}`);
+  return h('div', { class: 'vid-ia' },
+    h('p', { class: 'hint' }, 'La IA anima tus fotos y narra el video, con voz y música.'),
+    h('p', { class: 'vid-credits', role: 'status' }, `Videos de Festix IA disponibles: `, h('b', null, String(credits))),
+    down ? h('p', { class: 'vid-warn', role: 'status' }, 'Festix IA no está disponible por ahora. Puedes generar el video normal.') : null,
+    credits < 1 ? h('p', { class: 'hint' }, `Sin créditos no se puede generar en este modo. ${d.ia_pack ? `La compra incluye ${d.ia_pack} videos para esta invitación. ` : ''}`) : null,
+    d.ia_note ? h('p', { class: 'hint' }, d.ia_note) : null,
+    h('div', { class: 'vid-actions' }, buy));
+}
+
+function vidModes() {
+  const modes = [['normal', 'Normal'], ['ia', 'Modo IA']];
+  return h('div', { class: 'choices vid-modes', role: 'radiogroup', 'aria-label': 'Tipo de video' }, modes.map(([k, t]) =>
+    h('button', { type: 'button', class: `choice${vid.mode === k ? ' on' : ''}`, role: 'radio', 'aria-checked': String(vid.mode === k), onclick: () => { vid.mode = k; vidDraw(); } },
+      k === 'ia' ? svg(SPARK) : null, t)));
 }
 
 function vidAudioOk() { return !(ev.limits && ev.limits.event_video_audio === false); }
@@ -896,10 +938,14 @@ function vidDraw() {
   const active = d.state === 'queued' || d.state === 'running';
   const files = d.files || {};
   const has = Object.keys(files).length > 0;
-  const go = h('button', { class: `btn ${has ? 'sm' : 'primary'}`, type: 'button', disabled: vid.busy || active || null, onclick: vidStart },
-    svg('<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>'),
-    has ? 'Generar de nuevo' : d.state === 'error' ? 'Intentar de nuevo' : 'Generar video');
+  const ia = vid.mode === 'ia';
+  const iaBlocked = ia && ((d.ia_credits || 0) < 1 || d.ia_available === false);
+  const go = h('button', { class: `btn ${has ? 'sm' : 'primary'}`, type: 'button', disabled: vid.busy || active || iaBlocked || null, onclick: vidStart },
+    svg(ia ? SPARK : '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>'),
+    ia ? (has ? 'Generar de nuevo con IA' : 'Generar con IA') : has ? 'Generar de nuevo' : d.state === 'error' ? 'Intentar de nuevo' : 'Generar video');
+  const audioOpts = () => ia ? vidIaPanel() : vidAudioOptions();
   const kids = [];
+  if (!active) kids.push(vidModes());
   if (vid.error) kids.push(h('p', { class: 'vid-error', role: 'alert' }, vid.error));
   if (d.state === 'error' && d.error && !vid.error) kids.push(h('p', { class: 'vid-error', role: 'alert' }, d.error));
   if (d.warning && !active) kids.push(h('p', { class: 'vid-warn', role: 'status' }, d.warning));
@@ -914,13 +960,13 @@ function vidDraw() {
     kids.push(h('div', { class: 'choices', role: 'radiogroup' }, [['9x16', 'Vertical (historias)'], ['16x9', 'Horizontal']].filter(([k]) => files[k]).map(([k, t]) =>
         h('button', { type: 'button', class: `choice${fmt === k ? ' on' : ''}`, role: 'radio', 'aria-checked': String(fmt === k), onclick: () => { vid.fmt = k; vidDraw(); } }, t))),
       h('video', { class: `vid-player f${fmt}`, controls: true, playsinline: true, preload: 'metadata', poster: d.poster ? `${d.poster}?v=${d.updated}` : null, src: `${files[fmt]}?v=${d.updated}`, 'aria-label': 'Vista previa del video' }),
-      !active && vidAudioOptions(),
+      !active && audioOpts(),
       h('div', { class: 'vid-actions' },
         Object.entries(files).map(([k, u]) => h('a', { class: 'btn sm primary', href: `${u}?download=1`, download: `${ev.slug}-${k}.mp4` }, svg('<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>'), k === '9x16' ? 'Descargar vertical' : 'Descargar horizontal')),
         go));
   } else if (!active) {
     kids.push(h('p', { class: 'hint' }, 'Un video de menos de un minuto con tu portada, las fotos de la invitación y del álbum, la fecha y el cierre. Se hace en formato vertical (historias y estados) y horizontal. Si aún no hay fotos, quedará con solo la portada y los datos.'),
-      vidAudioOptions(),
+      audioOpts(),
       h('div', null, go));
   }
   box.replaceChildren(...kids);

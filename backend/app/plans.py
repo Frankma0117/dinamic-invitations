@@ -4,7 +4,7 @@ PLANS = [
     {
         "id": "gratis", "name": "Gratis", "price": 0, "max_guests": 15, "video": False, "video_mb": 0, "audio": False,
         "brand": True, "days": 30, "rsvp_panel": False, "rsvp_export": False, "custom_slug": False,
-        "album": False, "album_max": 0, "notify": False, "event_video": False, "event_video_audio": False,
+        "album": False, "album_max": 0, "notify": False, "event_video": False, "event_video_audio": False, "event_video_ia": False,
         "tagline": "Para probar tu primera invitación",
         "features": ["Hasta 15 invitados con enlace propio", "Todas las plantillas y temas", "Vigente 30 días",
                      "Conteo de confirmaciones", "Lleva la marca «Hecho con Festix»"],
@@ -12,20 +12,28 @@ PLANS = [
     {
         "id": "evento", "name": "Evento", "price": 39900, "max_guests": 100, "video": True, "video_mb": 150, "audio": True,
         "brand": False, "days": 180, "rsvp_panel": True, "rsvp_export": False, "custom_slug": True,
-        "album": True, "album_max": 150, "notify": True, "event_video": True, "event_video_audio": False,
+        "album": True, "album_max": 150, "notify": True, "event_video": True, "event_video_audio": False, "event_video_ia": False,
         "tagline": "Una invitación completa para tu celebración",
         "features": ["Hasta 100 invitados con enlace propio", "Video de hasta 150 MB y música", "Sin marca de Canix",
-                     "Lista completa de confirmaciones", "Enlace personalizado", "Álbum con fotos de los invitados (hasta 150)", "Video resumen del evento", "Vigente 6 meses"],
+                     "Lista completa de confirmaciones", "Enlace personalizado", "Álbum con fotos de los invitados (hasta 150)", "Video resumen del evento", "Vigente 6 meses", "Festix IA disponible como extra aparte"],
     },
     {
         "id": "pro", "name": "Pro", "price": 69900, "max_guests": 400, "video": True, "video_mb": 600, "audio": True,
         "brand": False, "days": 365, "rsvp_panel": True, "rsvp_export": True, "custom_slug": True,
-        "album": True, "album_max": 600, "notify": True, "event_video": True, "event_video_audio": True,
+        "album": True, "album_max": 600, "notify": True, "event_video": True, "event_video_audio": True, "event_video_ia": False,
         "tagline": "Para bodas y eventos grandes",
         "features": ["Hasta 400 invitados con enlace propio", "Video de hasta 600 MB y música", "Sin marca de Canix",
-                     "Lista de confirmaciones y exportación a Excel (CSV)", "Enlace personalizado", "Álbum con fotos de los invitados (hasta 600)", "Video resumen del evento con voz narrada y música", "Vigente 1 año"],
+                     "Lista de confirmaciones y exportación a Excel (CSV)", "Enlace personalizado", "Álbum con fotos de los invitados (hasta 600)", "Video resumen del evento con voz narrada y música", "Vigente 1 año", "Festix IA disponible como extra aparte"],
     },
 ]
+# Add-ons: bought apart for one event, never included in a plan (`event_video_ia` is False in every plan).
+# The price and the number of videos per purchase come from settings (FESTIX_IA_PRICE / FESTIX_IA_CREDITS).
+ADDON_IA = "festix-ia"
+ADDON_IA_INFO = {
+    "id": ADDON_IA, "name": "Festix IA", "tagline": "La IA anima tus fotos y narra tu video",
+    "features": ["Cada foto cobra vida con un movimiento de cámara suave", "Narración con guion hecho con los datos de tu evento",
+                 "Voz y música incluidas, sin necesitar el plan Pro", "Se compra aparte, por invitación (planes Evento y Pro)"],
+}
 PLAN_IDS = [p["id"] for p in PLANS]
 PAID_IDS = [p["id"] for p in PLANS if p["price"] > 0]
 
@@ -58,5 +66,5 @@ def pack(pack_id: str) -> dict | None:
 
 def limits(plan: dict) -> dict:
     keys = ("max_guests", "video", "video_mb", "audio", "brand", "days", "rsvp_panel", "rsvp_export", "custom_slug",
-            "album", "album_max", "notify", "event_video", "event_video_audio")
+            "album", "album_max", "notify", "event_video", "event_video_audio", "event_video_ia")
     return {k: plan[k] for k in keys}

@@ -93,6 +93,7 @@
       if (p.caption) frame.appendChild(el('div', 'cap', p.caption));
       sc.node.append(bg, frame);
       sc.kb = img;
+      if (p.clip) sc.clip = { img, base: p.clip.base, frames: p.clip.frames, fps: p.clip.fps || 25, cur: 0 };   // modo IA: cuadros del clip animado
       sc.frame = reveal(sc, frame, 0.3, 1.6, 30);
     });
   }
@@ -213,7 +214,8 @@
     const photos = [];                       // alineadas con spec.photos; null = esa foto no cargó
     for (const p of spec.photos || []) {
       const url = '/f/' + p.src;
-      photos.push((await loadImage(url)) ? { url, caption: p.caption || '' } : null);
+      const c = p.clip && /^[a-f0-9]+\/\d$/.test(p.clip.base || '') && p.clip.frames > 1 ? p.clip : null;
+      photos.push((await loadImage(url)) ? { url, caption: p.caption || '', clip: c } : null);
     }
 
     const hasDate = !!(spec.when || spec.venue || spec.days_left != null);
@@ -257,7 +259,7 @@
   };
 
   window.stageAt = t => {
-    const last = S.scenes.length - 1;
+    const last = S.scenes.length - 1, pending = [];
     S.scenes.forEach((sc, i) => {
       const inn = i === 0 ? ease(t / 0.9) : clamp((t - sc.start) / FADE);
       const out = i === last ? 1 : clamp((sc.end - t) / FADE);
@@ -271,7 +273,13 @@
         r.node.style.opacity = String(k);
         r.node.style.transform = r.rise ? `translateY(${((1 - k) * r.rise).toFixed(2)}px)` : 'none';
       }
-      if (sc.kb) sc.kb.style.transform = `scale(${(1 + 0.07 * clamp(local / (sc.end - sc.start))).toFixed(4)})`;
+      if (sc.clip) {
+        // Clip de IA: el cuadro sale del segundo local (sin zoom extra); el último cuadro se mantiene si la escena dura más.
+        const c = sc.clip, n = Math.min(c.frames, Math.max(1, Math.floor(Math.max(0, local) * c.fps) + 1));
+        if (n !== c.cur) { c.cur = n; c.img.src = `/clip/${c.base}/${n}`; }
+        pending.push(c.img.decode().catch(() => {}));
+      } else if (sc.kb) sc.kb.style.transform = `scale(${(1 + 0.07 * clamp(local / (sc.end - sc.start))).toFixed(4)})`;
     });
+    return Promise.all(pending).then(() => undefined);
   };
 })();

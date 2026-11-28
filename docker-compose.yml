@@ -6,6 +6,9 @@
 #   FAL_KEY  clave de fal.ai para la voz narrada (ElevenLabs, voz Chris) y la música del video (plan Pro). Sin ella el
 #            audio queda desactivado (la API responde 503) y el video sin audio sigue funcionando.
 #            `web` la lee de .env solo para saber si hay audio; `video` la recibe por `environment` (abajo).
+#   FAL_VIDEO_MODEL  (opcional) modelo image-to-video de fal.ai para Festix IA (modo IA del video); por defecto Kling 2.1 standard.
+#   AI_API_KEY, AI_BASE_URL, AI_MODEL  (opcionales) LLM compatible con OpenAI para el guion del modo IA; sin ellas se usa la plantilla.
+#   FESTIX_IA_PRICE, FESTIX_IA_CREDITS  precio (COP) y videos por compra de Festix IA (por defecto 29900 y 2). `web` las lee de .env.
 # Cachés de audio: data/voicecache/ (frases por sha256 y una pista de música por estilo; se reutilizan).
 # data/ (invitaciones, imágenes, videos, contraseña) vive fuera del contenedor y no va a git.
 
@@ -41,6 +44,7 @@ services:
       TZ: America/Bogota
       HOME: /tmp
       FAL_KEY: ${FAL_KEY:-}
+      FAL_VIDEO_MODEL: ${FAL_VIDEO_MODEL:-}
     volumes:
       - ./data:/data
       - ./web/assets:/web/assets:ro

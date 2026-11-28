@@ -45,3 +45,19 @@ FAL_KEY = os.getenv("FAL_KEY", "")     # only used to know whether narrated audi
 
 for d in (EVENTS_DIR, MEDIA_DIR, TMP_DIR, USERS_DIR, ORDERS_DIR, RSVP_DIR, ALBUM_DIR, VIDEOS_DIR):
     d.mkdir(parents=True, exist_ok=True)
+
+
+def _int_env(name: str, default: int, lo: int, hi: int) -> int:
+    try:
+        return min(hi, max(lo, int(os.getenv(name, "") or default)))
+    except ValueError:
+        return default
+
+
+# "Festix IA" add-on (AI video mode), sold per event apart from the plans: price in COP and videos per purchase.
+IA_PRICE = _int_env("FESTIX_IA_PRICE", 29900, 1000, 10_000_000)
+IA_CREDITS = _int_env("FESTIX_IA_CREDITS", 2, 1, 50)
+# OpenAI-compatible LLM that writes the narration of AI-mode videos (all three needed; without them the template script is used).
+AI_API_KEY = os.getenv("AI_API_KEY", "")
+AI_BASE_URL = os.getenv("AI_BASE_URL", "").rstrip("/")
+AI_MODEL = os.getenv("AI_MODEL", "")

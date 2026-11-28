@@ -482,3 +482,12 @@ h1 em { animation: none; }
 @media (hover: hover) { .btn--ghost:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
 .b--photo.b--wide, .b--photo.b--accent { background: linear-gradient(0deg, rgb(20 18 13 / .88), rgb(20 18 13 / .25) 70%), linear-gradient(160deg, rgb(47 93 80 / .35), transparent), var(--ph) center / cover; }
 .b--photo .b__ic { background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .32); box-shadow: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+/* Extra: Festix IA (se compra aparte; no forma parte de ningún plan) */
+.ia-extra { margin-top: 8px; }
+.ia-extra__card { background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); padding: 22px 24px; display: grid; gap: 6px; max-width: 640px; }
+.ia-extra__t { font: 600 22px/1.25 var(--serif); margin: 0; }
+.ia-extra__u { margin: 0; color: var(--muted); font-variant-numeric: lining-nums; }
+.ia-extra__u b { color: var(--ink); }
+.ia-extra .note { margin: 4px 0 0; }
+@media (max-width: 640px) { .ia-extra__card { padding: 18px; } .ia-extra__t { font-size: 19px; } }

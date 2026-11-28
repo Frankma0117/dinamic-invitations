@@ -31,6 +31,7 @@ const FALLBACK = {
     { id: 'pro-x3', name: 'Paquete 3 Pro', plan: 'pro', qty: 3, price: 179900, saving_pct: 14 },
     { id: 'pro-x10', name: 'Paquete 10 Pro', plan: 'pro', qty: 10, price: 489000, saving_pct: 30 },
   ],
+  addons: [{ id: 'festix-ia', name: 'Festix IA', price: 29900, credits: 2 }],
   payments: { wompi: true },
 };
 const HOT = 'evento';
@@ -95,6 +96,12 @@ function renderPlans(d) {
         <p class="pack__u"><b>${cop(k.price / q)}</b> cada una · para ${q} eventos distintos</p></article>`;
     }).join('');
     $('#packs-box').hidden = false;
+  }
+  const ia = Array.isArray(d.addons) ? d.addons.find((a) => a.id === 'festix-ia') : null;
+  if (ia) {
+    const n = Number(ia.credits) || 1;
+    $('#ia-line').innerHTML = `<b>${cop(ia.price)}</b> por ${n} ${n === 1 ? 'video' : 'videos'} con voz y música`;
+    $('#ia-box').hidden = false;
   }
   $('#pay-note').hidden = !(d.payments && d.payments.wompi === true);
   observe();

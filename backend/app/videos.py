@@ -13,7 +13,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import album, ogimage, video_kinds
+from . import ai_script, album, ogimage, store, video_kinds
 from .errors import ApiError
 from . import settings
 from .settings import DATA_DIR, VIDEO_URL, VIDEOS_DIR, WEB_DIR
@@ -22,6 +22,7 @@ FAL_KEY = settings.FAL_KEY
 
 FORMATS = ("9x16", "16x9")
 MAX_PHOTOS = video_kinds.MAX_PHOTOS
+IA_MAX_PHOTOS = 6                       # AI mode animates one clip per photo: at most 6 (cost)
 MAX_PER_DAY = 3
 MAX_AUDIO_PER_DAY = 2
 STALE_SECONDS = 45 * 60                 # an "active" job older than this is considered lost
@@ -165,7 +166,7 @@ def build_script(name: str, spoken_date: str, days_left: int | None, venue: str,
     }
 
 
-def build_spec(ev: dict, plan: dict, now: datetime | None = None, audio: dict | None = None) -> dict:
+def build_spec(ev: dict, plan: dict, now: datetime | None = None, audio: dict | None = None, mode: str = "normal") -> dict:
     cfg = ev.get("config") or {}
     sec = cfg.get("sections") or {}
     event = cfg.get("event") or {}
@@ -175,11 +176,13 @@ def build_spec(ev: dict, plan: dict, now: datetime | None = None, audio: dict | 
     base_theme = cfg.get("theme") or {}
     secondary = base_theme.get("secondary") or th["primary"]
 
+    ia = mode == "ia"
+    max_photos = IA_MAX_PHOTOS if ia else MAX_PHOTOS
     photos, seen = [], set()
 
     def add(src, caption=""):
         ref = local_ref(src)
-        if ref and ref not in seen and len(photos) < MAX_PHOTOS:
+        if ref and ref not in seen and len(photos) < max_photos:
             seen.add(ref)
             photos.append({"src": ref, "caption": (caption or "")[:60]})
 
@@ -235,9 +238,15 @@ def build_spec(ev: dict, plan: dict, now: datetime | None = None, audio: dict | 
     if audio.get("voice") or audio.get("music"):
         spec["audio"] = {"voice": bool(audio.get("voice")), "music": bool(audio.get("music")),
                          "music_style": "elegante" if spec["theme"]["dark"] else "calido"}
+    if ia:
+        spec["mode"] = "ia"
     if audio.get("voice"):
         spec["script"] = build_script(spec["names"] or spec["title"], when["spoken"], when["days_left"], spec["venue"], len(photos), template,
                                      [p["title"] for p in program], dress["text"])
+        if ia:    # narration written by the LLM (only names; dates/places stay from the template); the template if it fails
+            kind = video_kinds.get(template)
+            spec["script"] = ai_script.improve(spec["script"], {"kind_label": kind.get("label", ""), "tone": kind.get("tone", ""),
+                                                                "name": (spec["names"] or spec["title"]).strip(), "spoken_date": when["spoken"]})
     return spec
 
 
@@ -299,6 +308,9 @@ def _refresh(event_id: str, jobs: list) -> list:
         else:
             job.update(state=r.get("state", job["state"]), progress=int(r.get("progress") or 0), error=r.get("error") or "",
                        warning=r.get("warning") or "")
+    if job["state"] == "error" and job.get("charged") and not job.get("refunded"):
+        store.refund_ia_credit(event_id)                   # the AI video never came out: the credit goes back
+        job["refunded"] = True
     _write(event_id, jobs)
     return jobs
 
@@ -314,6 +326,7 @@ def status(event_id: str) -> dict:
         "error": last.get("error", "") if last else "", "warning": last.get("warning", "") if last and last["state"] == "done" else "",
         "files": files, "poster": f"/api/events/{event_id}/video/poster.jpg" if out_file(event_id, "poster.jpg") else "",
         "updated": int(last["ts"]) if last else 0,
+        "mode": last.get("mode", "normal") if last else "normal",
     }
 
 
@@ -340,10 +353,17 @@ def audio_available() -> bool:
     return bool(FAL_KEY)
 
 
-def request(ev: dict, plan: dict, voice: bool = False, music: bool = False) -> dict:
-    """Queues a render. ApiError 429 when there is one active or 3 in the last 24 h (2 with audio); 503 if the service is down."""
+def ia_available() -> bool:
+    return bool(FAL_KEY)
+
+
+def request(ev: dict, plan: dict, voice: bool = False, music: bool = False, mode: str = "normal", free_ia: bool = False) -> dict:
+    """Queues a render. ApiError 429 when there is one active or 3 in the last 24 h (2 with audio); 503 if the service is down.
+    mode="ia" (Festix IA): takes 1 credit of the event once it's sure to be queued (403 ia_plan without credits; `free_ia` = admin,
+    nothing charged) and gives it back if the service fails right away. The AI videos' narration/music don't count in the audio limit."""
     event_id = ev["id"]
-    with_audio = bool(voice or music)
+    ia = mode == "ia"
+    with_audio = bool(voice or music) and not ia
     with _lock:
         jobs = _refresh(event_id, _read(event_id))
         if jobs and jobs[-1]["state"] in ACTIVE:
@@ -354,12 +374,23 @@ def request(ev: dict, plan: dict, voice: bool = False, music: bool = False) -> d
             raise ApiError(429, f"Puedes generar hasta {MAX_AUDIO_PER_DAY} videos con voz o música por día en cada invitación. "
                                 "Genera uno sin audio o inténtalo mañana.", "video_audio_limit")
         job = {"id": secrets.token_hex(8), "ts": time.time(), "state": "queued", "progress": 0, "error": "", "warning": "",
-               "audio": with_audio}
-        spec = build_spec(ev, plan, audio={"voice": voice, "music": music})
-        r = _call("POST", "/render", {"spec": spec, "job": {"id": job["id"], "event_id": event_id, "formats": list(FORMATS),
-                                                            "voice": bool(voice), "music": bool(music)}})
-        if r.get("_status"):
-            raise VideoDown()
+               "audio": with_audio, "mode": "ia" if ia else "normal"}
+        spec = build_spec(ev, plan, audio={"voice": voice, "music": music}, mode=mode)
+        charged = False
+        if ia:
+            if not free_ia and not store.use_ia_credit(event_id):
+                raise ApiError(403, "No te quedan videos de Festix IA en esta invitación. Obtén Festix IA para generar otro.", "ia_plan")
+            charged = not free_ia
+            job.update(ia=True, charged=charged)
+        try:
+            r = _call("POST", "/render", {"spec": spec, "job": {"id": job["id"], "event_id": event_id, "formats": list(FORMATS),
+                                                                "voice": bool(voice), "music": bool(music), "mode": mode}})
+            if r.get("_status"):
+                raise VideoDown()
+        except BaseException:
+            if charged:
+                store.refund_ia_credit(event_id)
+            raise
         _write(event_id, jobs + [job])
     return job
 

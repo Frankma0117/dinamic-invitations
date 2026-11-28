@@ -161,6 +161,56 @@ def apply_plan(event_id: str, plan_id: str) -> dict:
         return ev
 
 
+# ---------- Festix IA add-on (credits per event) ----------
+# ev["addons"]["event_video_ia"] = {"credits": videos left, "total": videos ever granted}. Missing = never bought.
+
+def ia_state(ev: dict) -> dict:
+    a = (ev.get("addons") or {}).get("event_video_ia")
+    return a if isinstance(a, dict) else {"credits": 0, "total": 0}
+
+
+def ia_credits(ev: dict) -> int:
+    return max(0, int(ia_state(ev).get("credits") or 0))
+
+
+def add_ia_credits(event_id: str, qty: int) -> dict:
+    """Grant (or, with a negative qty, take away) Festix IA videos; never below 0. KeyError if the event doesn't exist."""
+    with _lock:
+        ev = get(event_id)
+        if not ev:
+            raise KeyError(event_id)
+        a = dict(ia_state(ev))
+        a["credits"] = max(0, ia_credits(ev) + int(qty))
+        if qty > 0:
+            a["total"] = int(a.get("total") or 0) + int(qty)
+        ev.setdefault("addons", {})["event_video_ia"] = a
+        _write(ev)
+        return ev
+
+
+def use_ia_credit(event_id: str) -> bool:
+    """Takes one credit if there is one (atomic). False when none is left."""
+    with _lock:
+        ev = get(event_id)
+        if not ev or ia_credits(ev) < 1:
+            return False
+        add = dict(ia_state(ev))
+        add["credits"] = ia_credits(ev) - 1
+        ev["addons"]["event_video_ia"] = add
+        _write(ev)
+        return True
+
+
+def refund_ia_credit(event_id: str) -> None:
+    with _lock:
+        ev = get(event_id)
+        if ev:
+            add_ia = dict(ia_state(ev))
+            add_ia["credits"] = ia_credits(ev) + 1
+            ev.setdefault("addons", {})["event_video_ia"] = add_ia
+            _write(ev)
+
+
 def clean_challenges(raw) -> list:
     """Album challenges: trimmed strings, 1-80 chars, no duplicates, at most 20."""
     out: list = []
@@ -264,7 +314,8 @@ def plan_fields(ev: dict) -> dict:
     return {
         "plan": plan["id"], "plan_name": plan["name"], "expires_at": exp,
         "days_left": max(0, -(-int(exp - time.time()) // 86400)) if exp else None,
-        "expired": is_expired(ev), "limits": plans.limits(plan),
+        "expired": is_expired(ev), "limits": {**plans.limits(plan), "event_video_ia": ia_credits(ev) > 0},
+        "ia_credits": ia_credits(ev),
     }
 
 
