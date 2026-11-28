@@ -58,7 +58,7 @@ function renderPlans(d) {
       ${p.id === hot ? '<span class="plan__badge">Más elegido</span>' : ''}
       <h3>${esc(p.name)}</h3>
       <p class="plan__tag">${esc(p.tagline)}</p>
-      <p class="plan__price">${Number(p.price) ? cop(p.price) : 'Gratis'}</p>
+      <p class="plan__price">${cop(p.price)}</p>
       <p class="plan__once">${Number(p.price) ? 'Pago único por invitación' : 'Sin tarjeta, sin cobros'}</p>
       <div class="meters">
         <div class="meter"><span>Invitados <b>${p.max_guests || '∞'}</b></span><i style="--w:${Math.max(6, Math.round(((p.max_guests || maxG) / maxG) * 100))}%"></i></div>
@@ -69,7 +69,7 @@ function renderPlans(d) {
     </article>`).join('');
 
   const rows = [
-    ['Precio', (p) => (Number(p.price) ? cop(p.price) : 'Gratis')],
+    ['Precio', (p) => cop(p.price)],
     ['Invitados', (p) => (p.max_guests ? p.max_guests : 'Ilimitados')],
     ['Vigencia', (p) => (p.days ? p.days + ' días' : '—')],
   ];
