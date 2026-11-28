@@ -228,7 +228,7 @@ export function renderInvitation(cfg, ctx) {
   }
   if (cfg.album?.enabled) {
     if (parts.length) parts.push(h('div', { class: 'divider', 'aria-hidden': 'true', svg: sectionDivider(ctx.decor) }));
-    parts.push(albumSection(ctx));
+    parts.push(albumSection({ ...ctx, challenges: cfg.album.challenges }));
   }
   const art = corners(ctx.decor);
   return h('main', { class: 'invite' }, h('article', { class: 'card' },

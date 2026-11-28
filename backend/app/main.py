@@ -499,7 +499,12 @@ def _album_row(event_id: str, i: dict) -> dict:
 def event_album(event_id: str, p: dict = User):
     ev = _event(event_id, p)
     items = album.list_items(event_id)
-    return {"items": [_album_row(event_id, i) for i in items], "count": len(items), "max": store.plan_of(ev)["album_max"]}
+    by_challenge: dict = {}
+    for i in items:
+        if i.get("challenge"):
+            by_challenge[i["challenge"]] = by_challenge.get(i["challenge"], 0) + 1
+    return {"items": [_album_row(event_id, i) for i in items], "count": len(items), "max": store.plan_of(ev)["album_max"],
+            "by_challenge": by_challenge}
 
 
 @app.get("/api/events/{event_id}/album.zip")
@@ -588,7 +593,9 @@ async def public_album_add(slug: str, request: Request, name: str = "", challeng
     ext = album.sniff(data)
     if not ext:
         raise HTTPException(415, "Solo se permiten fotos JPG, PNG o WEBP")
-    item = album.add(ev["id"], data, ext, name.strip()[:40], challenge.strip()[:80], limit=plan["album_max"])
+    valid = store.clean_challenges((ev["config"].get("album") or {}).get("challenges"))
+    challenge = challenge.strip()
+    item = album.add(ev["id"], data, ext, name.strip()[:40], challenge if challenge in valid else "", limit=plan["album_max"])
     if not item:
         raise ApiError(409, f"El álbum llegó a su límite de {plan['album_max']} fotos.", "album_full")
     return _album_row(ev["id"], item)

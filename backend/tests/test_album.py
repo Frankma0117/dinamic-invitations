@@ -18,7 +18,7 @@ def _reset():
     auth._fails.clear()
 
 
-def make(plan="evento", enabled=True):
+def make(plan="evento", enabled=True, challenges=None):
     c = client()
     register(c)
     ev = new_event(c)
@@ -26,7 +26,7 @@ def make(plan="evento", enabled=True):
         store.apply_plan(ev["id"], plan)
     if enabled:
         cfg = store.get(ev["id"])["config"]
-        cfg["album"] = {"enabled": True}
+        cfg["album"] = {"enabled": True, **({"challenges": challenges} if challenges is not None else {})}
         store.save(ev["id"], config=cfg)
     return c, store.get(ev["id"])
 
@@ -42,7 +42,7 @@ def test_plans_have_album():
 
 
 def test_upload_list_file_delete():
-    c, ev = make()
+    c, ev = make(challenges=["Selfie con los novios"])
     r = up(client(), ev, name="Luis", challenge="Selfie con los novios")
     assert r.status_code == 200, r.text
     pid, url = r.json()["id"], r.json()["url"]
@@ -139,3 +139,36 @@ def test_public_config_effective_flag_and_delete_cleanup():
     assert album.count(dup["id"]) == 0
     assert c.delete(f"/api/events/{ev['id']}").status_code == 200
     assert album.count(ev["id"]) == 0 and not (album.ALBUM_DIR / ev["id"]).exists()
+
+
+def test_challenges_sanitized_on_save():
+    long = "x" * 120
+    ch = ["  Selfie  con los novios ", "", "Selfie con los novios", long, 7] + [f"Reto {i}" for i in range(30)]
+    c, ev = make(challenges=ch)
+    got = store.get(ev["id"])["config"]["album"]["challenges"]
+    assert got[0] == "Selfie con los novios" and got[1] == "x" * 80 and got[2] == "7"
+    assert len(got) == 20 and len(set(got)) == 20 and all(0 < len(x) <= 80 for x in got)
+    assert store.clean_challenges("nope") == []
+
+
+def test_challenge_valid_saved_invented_dropped():
+    c, ev = make(challenges=["Brindis con tres personas"])
+    ok = up(client(), ev, challenge="Brindis con tres personas")
+    assert ok.status_code == 200 and ok.json()["challenge"] == "Brindis con tres personas"
+    bad = up(client(), ev, challenge="Reto inventado")
+    assert bad.status_code == 200 and bad.json()["challenge"] == ""
+    none = up(client(), ev)
+    assert none.json()["challenge"] == ""
+
+
+def test_challenge_dropped_without_event_challenges():
+    c, ev = make()
+    assert up(client(), ev, challenge="Lo que sea").json()["challenge"] == ""
+
+
+def test_panel_summary_by_challenge():
+    c, ev = make(challenges=["A", "B"])
+    for ch in ("A", "A", "B", "", "zzz"):
+        assert up(client(), ev, challenge=ch).status_code == 200
+    d = c.get(f"/api/events/{ev['id']}/album").json()
+    assert d["by_challenge"] == {"A": 2, "B": 1} and d["count"] == 5

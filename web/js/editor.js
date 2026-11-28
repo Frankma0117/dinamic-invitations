@@ -7,6 +7,7 @@ import { SEAL_ICONS, sealIcon } from './decor.js';
 import { compressImage, previewImage } from './image.js';
 import { api, uploadFile, dataUriToBlob, copyText } from './api.js';
 import * as sfx from './sfx.js';
+import { RETOS_DEFAULT } from './retos-default.js';
 
 const EVENT_ID = location.pathname.split('/').filter(Boolean).pop();
 const $ = s => document.querySelector(s);
@@ -98,6 +99,8 @@ const I = {
   open: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
 };
 
 /* ---------- Saving + preview ---------- */
@@ -721,6 +724,35 @@ function waPreview(guest = null) {
     h('div', null, h('b', null, title), h('span', null, `${event} · ${m.description || 'Toca para abrirla'}`), h('small', null, location.host)));
 }
 
+const MAX_RETOS = 20;
+/** List editor for the album challenges: edits cfg.album.challenges in place and redraws only itself. */
+function retosEditor() {
+  const box = h('div', { class: 'retos-ed' });
+  const list = () => (cfg.album.challenges = Array.isArray(cfg.album.challenges) ? cfg.album.challenges : []);
+  const draw = () => {
+    const l = list();
+    const row = (t, i) => h('div', { class: 'reto-row' },
+      h('input', { type: 'text', maxlength: '80', value: t, placeholder: 'Ej. Selfie con los novios', 'aria-label': `Reto ${i + 1}`, oninput: e => { l[i] = e.target.value; changed(); } }),
+      h('button', { class: 'btn icon sm ghost', type: 'button', title: 'Subir', 'aria-label': `Subir el reto ${i + 1}`, disabled: i === 0 || null,
+        onclick: () => { [l[i - 1], l[i]] = [l[i], l[i - 1]]; changed(); draw(); } }, svg(I.up, 'ic')),
+      h('button', { class: 'btn icon sm ghost', type: 'button', title: 'Bajar', 'aria-label': `Bajar el reto ${i + 1}`, disabled: i === l.length - 1 || null,
+        onclick: () => { [l[i + 1], l[i]] = [l[i], l[i + 1]]; changed(); draw(); } }, svg(I.chev, 'ic')),
+      h('button', { class: 'btn icon sm ghost danger', type: 'button', title: 'Quitar', 'aria-label': `Quitar el reto ${i + 1}`,
+        onclick: () => { l.splice(i, 1); changed(); draw(); } }, svg(I.trash, 'ic')));
+    box.replaceChildren(
+      h('h4', { class: 'retos-title' }, 'Retos de la fiesta'),
+      hint('Cada reto aparece en la invitación con un botón para subir la foto. También salen en las tarjetas imprimibles.'),
+      h('div', { class: 'retos-list' }, l.map(row)),
+      h('div', { class: 'retos-actions' },
+        h('button', { class: 'btn sm', type: 'button', disabled: l.length >= MAX_RETOS || null,
+          onclick: () => { l.push(''); changed(); draw(); box.querySelector('.reto-row:last-child input')?.focus(); } }, svg(I.plus, 'ic'), 'Añadir reto'),
+        l.length === 0 && h('button', { class: 'btn sm', type: 'button', onclick: () => { cfg.album.challenges = [...RETOS_DEFAULT]; changed(); draw(); } }, 'Usar retos sugeridos'),
+        h('span', { class: 'retos-count', 'aria-live': 'polite' }, `${l.length} de ${MAX_RETOS}`)));
+  };
+  draw();
+  return box;
+}
+
 let previewGuest = '';
 function albumCard() {
   const locked = !!ev.limits && ev.limits.album === false;
@@ -732,7 +764,8 @@ function albumCard() {
     sw,
     locked
       ? h('p', { class: 'hint' }, 'Disponible desde el plan Evento. ', h('a', { href: '/panel?planes=1' }, 'Ver planes'))
-      : hint(`Al final de la invitación aparece un álbum donde cada invitado sube sus fotos.${ev.limits?.album_max ? ` Caben hasta ${ev.limits.album_max} fotos.` : ''} Las descargas y el borrado se hacen desde "Álbum" en tu panel.`));
+      : hint(`Al final de la invitación aparece un álbum donde cada invitado sube sus fotos.${ev.limits?.album_max ? ` Caben hasta ${ev.limits.album_max} fotos.` : ''} Las descargas y el borrado se hacen desde "Álbum" en tu panel.`),
+    on && retosEditor());
 }
 
 function shareTab() {

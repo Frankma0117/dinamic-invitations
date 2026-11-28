@@ -161,12 +161,24 @@ def apply_plan(event_id: str, plan_id: str) -> dict:
         return ev
 
 
+def clean_challenges(raw) -> list:
+    """Album challenges: trimmed strings, 1-80 chars, no duplicates, at most 20."""
+    out: list = []
+    for x in raw if isinstance(raw, list) else []:
+        s = " ".join(str(x).split())[:80].strip() if isinstance(x, (str, int, float)) else ""
+        if s and s not in out:
+            out.append(s)
+    return out[:20]
+
+
 def save(event_id: str, *, config=None, title=None, slug=None) -> dict:
     with _lock:
         ev = get(event_id)
         if not ev:
             raise KeyError(event_id)
         if config is not None:
+            if isinstance(config.get("album"), dict) and "challenges" in config["album"]:
+                config["album"]["challenges"] = clean_challenges(config["album"]["challenges"])
             ev["config"] = config
         if title is not None:
             ev["title"] = str(title).strip()[:120] or ev["title"]

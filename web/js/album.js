@@ -6,6 +6,7 @@ const P = {
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
   images: '<path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/>',
 };
 const ic = (k, cls = 'ic') => h('span', { class: cls, svg: `<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>` });
@@ -39,7 +40,7 @@ function lightbox(items, start, opener) {
     items.length > 1 && h('button', { class: 'lb-btn lb-prev', type: 'button', 'aria-label': 'Foto anterior', onclick: () => go(-1) }, ic('left')),
     h('figure', null, img, cap),
     items.length > 1 && h('button', { class: 'lb-btn lb-next', type: 'button', 'aria-label': 'Foto siguiente', onclick: () => go(1) }, ic('right')));
-  const show = () => { const it = items[i]; img.src = it.url; img.alt = it.name ? `Foto de ${it.name}` : `Foto ${i + 1}`; cap.textContent = `${it.name ? it.name + ' · ' : ''}${i + 1} de ${items.length}`; };
+  const show = () => { const it = items[i]; img.src = it.url; img.alt = it.name ? `Foto de ${it.name}` : `Foto ${i + 1}`; cap.textContent = [it.name, it.challenge, `${i + 1} de ${items.length}`].filter(Boolean).join(' · '); };
   const go = n => { i = (i + n + items.length) % items.length; show(); };
   const key = e => {
     if (e.key === 'Escape') { e.preventDefault(); close(); }
@@ -69,6 +70,37 @@ export function albumSection(ctx) {
   const empty = h('p', { class: 'album-empty muted' }, 'Aún no hay fotos. ¡Sé la primera persona en compartir un recuerdo!');
   const status = h('p', { class: 'album-status', role: 'status', 'aria-live': 'polite' });
   const file = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: () => { const fs = [...file.files]; file.value = ''; if (fs.length) upload(fs); } });
+  // Retos de la fiesta: own list, cleaned like the server does; done ones are remembered on this device only
+  const retos = [];
+  for (const x of Array.isArray(ctx.challenges) ? ctx.challenges : []) {
+    const t = String(x ?? '').trim().slice(0, 80);
+    if (t && !retos.includes(t) && retos.length < 20) retos.push(t);
+  }
+  const doneKey = `album-retos-${ctx.slug || ''}`;
+  let done = [];
+  try { const d = JSON.parse(localStorage.getItem(doneKey) || '[]'); if (Array.isArray(d)) done = d.filter(x => typeof x === 'string'); } catch { /* private mode */ }
+  let pending = '';
+  const retoFile = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const fs = [...retoFile.files]; retoFile.value = ''; if (fs.length) upload(fs, pending); } });
+  const retosBox = retos.length ? h('div', { class: 'retos' }) : null;
+  const drawRetos = () => {
+    if (!retosBox) return;
+    const n = retos.filter(r => done.includes(r)).length;
+    const all = n === retos.length;
+    retosBox.replaceChildren(...[
+      h('h3', { class: 'retos-h' }, 'Retos de la fiesta'),
+      h('div', { class: 'retos-prog' },
+        h('span', { class: 'retos-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(retos.length), 'aria-valuenow': String(n), 'aria-label': 'Retos cumplidos' }, h('i', { style: { width: `${Math.round(100 * n / retos.length)}%` } })),
+        h('span', { class: 'retos-n' }, `${n} de ${retos.length} ${retos.length === 1 ? 'reto' : 'retos'}`)),
+      all ? h('p', { class: 'retos-win', role: 'status' }, ic('check'), '¡Completaste todos los retos! Gracias por animar la fiesta.') : null,
+      h('ul', { class: 'retos-list' }, retos.map(r => {
+        const ok = done.includes(r);
+        return h('li', { class: `reto${ok ? ' ok' : ''}` },
+          h('span', { class: 'reto-mark', 'aria-hidden': 'true' }, ok && ic('check')),
+          h('span', { class: 'reto-txt' }, r, ok && h('span', { class: 'sr' }, ' (cumplido)')),
+          h('button', { class: 'btn reto-go', type: 'button', onclick: () => { if (ctx.preview) return say('Aquí tus invitados podrán subir la foto de cada reto.'); pending = r; retoFile.click(); } },
+            ic('camera'), ok ? 'Subir otra' : 'Hacer este reto'));
+      }))].filter(Boolean));
+  };
   const btn = h('button', { class: 'btn solid', type: 'button', onclick: () => (ctx.preview ? say('Aquí tus invitados podrán subir fotos.') : file.click()) }, ic('camera'), 'Subir fotos');
   let items = [];
 
@@ -77,13 +109,14 @@ export function albumSection(ctx) {
     empty.hidden = items.length > 0;
     grid.replaceChildren(...items.map((it, n) => {
       const b = h('button', { class: 'album-ph', type: 'button', 'aria-label': it.name ? `Ver foto de ${it.name}` : `Ver foto ${n + 1}`, onclick: () => lightbox(items, n, b) },
-        h('img', { src: it.url, alt: '', loading: 'lazy', decoding: 'async' }));
+        h('img', { src: it.url, alt: '', loading: 'lazy', decoding: 'async' }),
+        it.challenge && h('span', { class: 'album-cap' }, it.challenge));
       return b;
     }));
   };
   const nameValue = () => (ctx.guest || nameIn?.value || '').trim().slice(0, 40);
 
-  async function upload(files) {
+  async function upload(files, challenge = '') {
     const name = nameValue();
     if (nameIn) { try { localStorage.setItem(NAME_KEY, name); } catch { /* ignore */ } }
     btn.disabled = true;
@@ -93,7 +126,7 @@ export function albumSection(ctx) {
       try {
         if (!/^image\//.test(files[n].type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(files[n].name)) throw new Error('skip');
         const blob = await compress(files[n]);
-        const q = new URLSearchParams(name ? { name } : {});
+        const q = new URLSearchParams({ ...(name ? { name } : {}), ...(challenge ? { challenge } : {}) });
         const r = await fetch(`${api}${q.toString() ? '?' + q : ''}`, { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' } });
         if (!r.ok) {
           const d = await r.json().catch(() => ({}));
@@ -106,6 +139,11 @@ export function albumSection(ctx) {
         }
         const it = await r.json();
         items = [it, ...items]; ok++; draw();
+        if (challenge && it.challenge === challenge && !done.includes(challenge)) {
+          done = [...done, challenge];
+          try { localStorage.setItem(doneKey, JSON.stringify(done)); } catch { /* ignore */ }
+          drawRetos();
+        }
       } catch { fail++; }
     }
     btn.disabled = false;
@@ -117,10 +155,11 @@ export function albumSection(ctx) {
   if (!ctx.preview) {
     fetch(api, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : [])).then(list => { items = Array.isArray(list) ? list : []; draw(); }).catch(() => {});
   }
-  draw();
+  draw(); drawRetos();
   return h('section', { class: 'sec sec-album', id: 's-album' },
     h('h2', { class: 'sec-title' }, 'Álbum del evento'),
     h('p', { class: 'lead' }, 'Comparte las fotos que tomes y mira las de los demás invitados.'),
     nameIn && h('div', { class: 'center' }, nameIn),
-    h('div', { class: 'btn-row' }, btn), file, status, empty, grid);
+    retosBox,
+    h('div', { class: 'btn-row' }, btn), file, retoFile, status, empty, grid);
 }

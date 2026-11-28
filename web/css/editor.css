@@ -300,3 +300,16 @@ dialog::backdrop { background: rgba(25, 28, 25, .45); backdrop-filter: blur(3px)
 
 .switch.off { cursor: not-allowed; opacity: .55; }
 .card-head .ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Retos de la fiesta (álbum) */
+.retos-ed { display: grid; gap: 10px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.retos-title { margin: 0; font-size: .95rem; }
+.retos-list { display: grid; gap: 8px; }
+.reto-row { display: flex; align-items: center; gap: 4px; }
+.reto-row input { flex: 1; min-width: 0; }
+.reto-row .btn.icon { flex: none; width: 36px; }
+.reto-row .btn[disabled] { opacity: .35; cursor: default; }
+.reto-row .btn svg { pointer-events: none; }
+.reto-row .btn > span { display: inline-flex; }
+.retos-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.retos-count { margin-left: auto; font-size: .8rem; color: var(--muted); }

@@ -229,7 +229,7 @@ dialog.small { width: min(100% - 24px, 420px); }
 .ico { display: inline-grid; place-items: center; }
 .ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .album-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.album-adm { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: 52vh; overflow-y: auto; }
+.album-adm { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: 52vh; overflow-y: auto; align-content: start; grid-auto-rows: max-content; }
 .album-tile { position: relative; margin: 0; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--accent-soft); }
 .album-tile a, .album-tile img { display: block; width: 100%; height: 100%; }
 .album-tile img { object-fit: cover; }
@@ -249,3 +249,7 @@ dialog.small { width: min(100% - 24px, 420px); }
 .print-warn { color: var(--danger); font-weight: 600; font-size: .84rem; }
 .print-dl { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 520px) { .print-piece { flex-wrap: wrap; } .print-piece .btn { width: 100%; } .print-dl .btn { flex: 1 1 100%; white-space: normal; } }
+.album-retos { display: grid; gap: 4px; margin: 0; padding: 10px 12px; list-style: none; border-radius: 12px; background: var(--accent-soft); font-size: .88rem; }
+.album-retos li { display: flex; justify-content: space-between; gap: 10px; }
+.album-retos li span { min-width: 0; overflow-wrap: anywhere; }
+.album-retos li b { flex: none; font-weight: 600; color: var(--muted); }

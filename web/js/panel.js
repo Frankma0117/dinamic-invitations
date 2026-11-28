@@ -447,11 +447,14 @@ async function albumDialog(ev) {
   let data = null, confirming = null, busy = false;
   const draw = error => {
     const items = data?.items || [];
+    const counts = {};                                  // same as the server's by_challenge, kept in step with deletions
+    items.forEach(it => { if (it.challenge) counts[it.challenge] = (counts[it.challenge] || 0) + 1; });
+    const summary = Object.entries(counts);
     const grid = h('div', { class: 'album-adm' }, items.map(it => {
       const ask = confirming === it.id;
       return h('figure', { class: `album-tile${ask ? ' asking' : ''}` },
         h('a', { href: it.url, target: '_blank', rel: 'noopener', 'aria-label': 'Abrir foto' }, h('img', { src: it.url, alt: it.name ? `Foto de ${it.name}` : 'Foto del álbum', loading: 'lazy' })),
-        it.name && h('figcaption', null, it.name),
+        (it.name || it.challenge) && h('figcaption', { title: [it.name, it.challenge].filter(Boolean).join(' · ') }, [it.name, it.challenge].filter(Boolean).join(' · ')),
         ask
           ? h('div', { class: 'album-confirm', role: 'alertdialog', 'aria-label': 'Confirmar borrado' },
             h('span', null, '¿Borrar esta foto?'),
@@ -465,6 +468,7 @@ async function albumDialog(ev) {
       data && h('div', { class: 'album-bar' },
         h('b', null, `${data.count} de ${data.max} fotos`),
         items.length > 0 && h('a', { class: 'btn sm', href: `/api/events/${ev.id}/album.zip`, download: `album-${ev.slug}.zip` }, ico('download'), 'Descargar todo (.zip)')),
+      summary.length > 0 && h('ul', { class: 'album-retos' }, summary.map(([r, n]) => h('li', null, h('span', null, r), h('b', null, `${n} ${n === 1 ? 'foto' : 'fotos'}`)))),
       data && (items.length
         ? grid
         : h('p', { class: 'muted', style: { margin: 0 } }, ev.limits?.album === false

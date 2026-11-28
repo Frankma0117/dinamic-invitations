@@ -39,14 +39,18 @@ function cartel(ev, shortUrl) {
     h('p', { class: 'url' }, shortUrl))];
 }
 
-function tarjetas(ev, retos) {
-  return [h('section', { class: 'sheet', 'data-tema': tema },
-    h('div', { class: 'grid tarjetas' }, retos.map((r, i) => h('div', { class: 'cut' },
-      qr('album', 'Código QR del álbum'),
-      h('div', { class: 'txt' },
-        h('p', { class: 'tag' }, `Reto ${i + 1}`),
-        h('p', { class: 'reto serif' }, r),
-        h('p', { class: 'ev' }, `Súbela al álbum · ${ev.title}`))))))];
+function tarjetas(ev, retos) {                                // 8 cards per A4 sheet: more than 8 challenges make more sheets
+  const sheets = [];
+  for (let from = 0; from < retos.length; from += 8) {
+    sheets.push(h('section', { class: 'sheet', 'data-tema': tema },
+      h('div', { class: 'grid tarjetas' }, retos.slice(from, from + 8).map((r, i) => h('div', { class: 'cut' },
+        qr('album', 'Código QR del álbum'),
+        h('div', { class: 'txt' },
+          h('p', { class: 'tag' }, `Reto ${from + i + 1}`),
+          h('p', { class: 'reto serif' }, r),
+          h('p', { class: 'ev' }, `Súbela al álbum · ${ev.title}`)))))));
+  }
+  return sheets;
 }
 
 function invitacion(ev) {
@@ -56,6 +60,8 @@ function invitacion(ev) {
       qr('invite', 'Código QR de la invitación'),
       h('p', null, 'Escanea para ver tu invitación')))))];
 }
+
+const ownCount = c => (Array.isArray(c) ? c : []).filter(x => String(x?.text ?? x ?? '').trim()).length;
 
 function notice(msg, back) {
   app.replaceChildren(h('div', { class: 'aviso' }, h('p', null, msg), h('a', { class: 'btn primary', href: back || '/panel' }, ic('back'), 'Volver')));
@@ -81,7 +87,7 @@ async function boot() {
 
   const shortUrl = `${location.host}/${ev.slug}/`;
   const content = pieza === 'cartel' ? cartel(ev, shortUrl)
-    : pieza === 'tarjetas' ? tarjetas(ev, retosFor(ev.config?.album?.challenges, RETOS_DEFAULT.length))
+    : pieza === 'tarjetas' ? tarjetas(ev, retosFor(ev.config?.album?.challenges, Math.min(20, Math.max(RETOS_DEFAULT.length, ownCount(ev.config?.album?.challenges)))))
       : invitacion(ev);
   const sheets = h('main', { class: 'sheets' }, content);
 
