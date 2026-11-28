@@ -30,7 +30,7 @@ def invitation_page(ev: dict | None, guest: dict | None = None) -> str:
         meta = c.get("meta") or {}
         header = (c.get("sections") or {}).get("header") or {}
         event = " · ".join(x for x in (header.get("title"), header.get("names")) if x) or meta.get("title") or ev.get("title") or "Invitación"
-        # It must read as an invitation in the chat: "Carolina Arévalo, tienes una invitación" (no emoji: some WhatsApp show it as �).
+        # It must read as an invitation in the chat: "Ana Pérez, tienes una invitación" (no emoji: some WhatsApp show it as �).
         if guest and guest.get("name"):
             title = f"{guest['name']}, tienes una invitación"
         else:

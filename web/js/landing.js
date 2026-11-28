@@ -50,13 +50,20 @@ async function loadPlans() {
 
 function renderPlans(d) {
   const hot = d.plans.some((p) => p.id === HOT) ? HOT : d.plans[Math.min(1, d.plans.length - 1)].id;
+  const maxG = Math.max(...d.plans.map((p) => p.max_guests || 0), 1);
+  const maxD = Math.max(...d.plans.map((p) => p.days || 0), 1);
+  const durLabel = (n) => (!n ? 'sin límite' : n >= 360 ? '1 año' : n >= 150 ? Math.round(n / 30) + ' meses' : n + ' días');
   $('#plans').innerHTML = d.plans.map((p) => `
     <article class="plan rv${p.id === hot ? ' plan--hot' : ''}">
       ${p.id === hot ? '<span class="plan__badge">Más elegido</span>' : ''}
       <h3>${esc(p.name)}</h3>
       <p class="plan__tag">${esc(p.tagline)}</p>
       <p class="plan__price">${Number(p.price) ? cop(p.price) : 'Gratis'}</p>
-      <p class="plan__once">${Number(p.price) ? 'Pago único por invitación' : 'Sin tarjeta, sin vencimiento de cobro'}</p>
+      <p class="plan__once">${Number(p.price) ? 'Pago único por invitación' : 'Sin tarjeta, sin cobros'}</p>
+      <div class="meters">
+        <div class="meter"><span>Invitados <b>${p.max_guests || '∞'}</b></span><i style="--w:${Math.max(6, Math.round(((p.max_guests || maxG) / maxG) * 100))}%"></i></div>
+        <div class="meter"><span>Activa <b>${durLabel(p.days)}</b></span><i style="--w:${Math.max(6, Math.round(((p.days || maxD) / maxD) * 100))}%"></i></div>
+      </div>
       <ul>${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
       <a class="btn ${p.id === hot ? 'btn--primary' : 'btn--ghost'}" href="/panel?registro=1&plan=${encodeURIComponent(p.id)}">${Number(p.price) ? 'Elegir ' + esc(p.name) : 'Empezar gratis'}</a>
     </article>`).join('');
@@ -71,11 +78,15 @@ function renderPlans(d) {
 
   if (Array.isArray(d.packs) && d.packs.length) {
     const nm = (id) => (d.plans.find((p) => p.id === id) || {}).name || id;
-    $('#packs').innerHTML = d.packs.map((k) => `
-      <article class="pack rv"><h4>${esc(k.name)}</h4><p>${esc(k.qty)} invitaciones · plan ${esc(nm(k.plan))}</p>
-        <p class="pack__p">${cop(k.price)}</p>
+    const unit = (id) => Number((d.plans.find((p) => p.id === id) || {}).price) || 0;
+    $('#packs').innerHTML = d.packs.map((k) => {
+      const q = Number(k.qty) || 1, normal = unit(k.plan) * q;
+      return `<article class="pack rv"><h4>${q} invitaciones ${esc(nm(k.plan))}</h4>
+        <div class="pack__env" aria-hidden="true">${Array.from({ length: q }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+        <p class="pack__p">${cop(k.price)}${normal > k.price ? ` <s>${cop(normal)}</s>` : ''}</p>
         ${k.saving_pct ? `<span class="pack__s">Ahorras ${esc(k.saving_pct)} %</span>` : ''}
-        <p>Cada una cuesta ${cop(k.price / (k.qty || 1))}</p></article>`).join('');
+        <p class="pack__u"><b>${cop(k.price / q)}</b> cada una · para ${q} eventos distintos</p></article>`;
+    }).join('');
     $('#packs-box').hidden = false;
   }
   $('#pay-note').hidden = !(d.payments && d.payments.wompi === true);

@@ -396,7 +396,7 @@ function envelopeTab() {
       seal.type === 'initials' && field('Iniciales (hasta 4)', 'opening.seal.text', { placeholder: 'L&M', maxlength: 4 }),
       seal.type === 'image' && mediaField('Imagen del sello', 'opening.seal.image', { max: 400, help: 'Se recorta en círculo. Un logo o monograma queda muy bien.' })),
     card({ icon: '✍️', title: 'Nombre del invitado' },
-      fontPicker('Letra del nombre (en el sobre y en la tarjeta)', 'theme.fontName', 'script', preset.fontName || preset.fontScript, 'Carolina Arévalo'),
+      fontPicker('Letra del nombre (en el sobre y en la tarjeta)', 'theme.fontName', 'script', preset.fontName || preset.fontScript, 'Ana Pérez'),
       field('Si el enlace no trae nombre, escribir', 'guest.fallback', { placeholder: 'Para ti' })),
     style !== 'none' && style !== 'curtain' && card({ icon: '💌', title: 'La carta que sale del sobre', sub: 'Vacío = el título y subtítulo de la invitación' },
       field('Título', 'opening.letter.title', { placeholder: cfg.sections.header.title || 'PROM' }),
@@ -627,7 +627,7 @@ function guestRow(g, i) {
       field('Frase arriba del título (propia)', gp + 'pretitle', { placeholder: genderize(cfg.sections.header.pretitle, g.gender) || 'Estás invitado a nuestro' })),
     h('div', { class: 'grid2' },
       h('label', { class: 'field' }, h('span', null, 'Cómo llamarlo en WhatsApp'),
-        h('input', { type: 'text', value: g.callName || '', placeholder: 'Señor Rector, Profesora Carolina…',
+        h('input', { type: 'text', value: g.callName || '', placeholder: 'Señor Rector, Profesora Ana…',
           oninput: e => { g.callName = e.target.value; msgPreview.replaceChildren(h('b', null, 'Mensaje: '), shareText(g)); waBtn.href = waHref(); changed(); } }),
         h('p', { class: 'hint' }, 'Va en el mensaje: "Hola Señor Rector…". Vacío = su nombre.')),
       field('Su WhatsApp (opcional)', gp + 'phone', { type: 'tel', placeholder: '573001234567', help: 'Para enviarle el enlace directo.' })),
@@ -670,7 +670,7 @@ function guestsTab() {
   const dz = h('div', { class: 'dropzone' },
     h('div', { class: 'dz-ic' }, svg(I.upload)),
     h('b', null, 'Sube los videos de tus invitados'),
-    h('p', null, 'Arrástralos aquí o elígelos. Nombra cada archivo con el nombre del invitado (ej. ', h('em', null, 'Carolina Arévalo.mp4'), '): se crea su enlace solo.'),
+    h('p', null, 'Arrástralos aquí o elígelos. Nombra cada archivo con el nombre del invitado (ej. ', h('em', null, 'Ana Pérez.mp4'), '): se crea su enlace solo.'),
     h('button', { class: 'btn primary', type: 'button', onclick: () => filesIn.click() }, svg(I.upload), 'Elegir videos'), filesIn);
   dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
   dz.addEventListener('dragleave', () => dz.classList.remove('over'));

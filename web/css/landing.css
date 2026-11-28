@@ -266,3 +266,55 @@ h1 em { font-family: var(--script); font-style: normal; font-weight: 400; color:
 @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none; } }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* En imágenes: flujo de 4 pasos con capturas */
+.flow { list-style: none; padding: 0; margin: 44px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.flow__s { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.flow__s h3 { font: 600 17px/1.3 var(--sans); margin-top: 16px; display: flex; gap: 8px; align-items: center; justify-content: center; }
+.flow__s h3 span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 13px; flex: none; }
+.flow__s p { color: var(--muted); font-size: 14.5px; max-width: 24ch; }
+.phone { width: 100%; max-width: 240px; aspect-ratio: 1 / 2; border-radius: 30px; border: 7px solid #1d1b19; background: var(--surface); overflow: hidden; box-shadow: 0 24px 40px -24px rgba(0,0,0,.45); position: relative; }
+.phone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.phone::after { content: ''; position: absolute; top: 6px; left: 50%; width: 50px; height: 5px; margin-left: -25px; border-radius: 3px; background: #1d1b19; }
+.wa { height: 100%; background: #e7dfd2 linear-gradient(#e7dfd2, #ddd3c2); padding: 56px 12px 12px; display: flex; flex-direction: column; }
+.wa__bub { background: #fff; color: #222; border-radius: 4px 14px 14px 14px; padding: 6px; font: 400 12px/1.35 var(--sans); text-align: left; box-shadow: 0 1px 1px rgba(0,0,0,.12); }
+.wa__card { background: #efe8d8; border-radius: 10px; padding: 14px 12px; display: grid; gap: 4px; }
+.wa__card b { font-weight: 600; font-size: 13px; } .wa__card small { color: #6b6359; font-size: 11.5px; }
+.wa__seal { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 50%; background: #9b2f3b; color: #f1d9a8; font: 600 14px var(--serif); font-style: normal; }
+.wa__bub u { display: block; color: #1a73c9; padding: 6px 4px 0; word-break: break-all; font-size: 11.5px; }
+.wa__bub em { display: block; text-align: right; color: #8a8a8a; font-size: 10px; font-style: normal; padding: 2px 4px 0; }
+.pn { height: 100%; padding: 42px 12px 12px; display: flex; flex-direction: column; gap: 10px; text-align: left; background: var(--surface); }
+.pn__t { font: 600 18px var(--serif); }
+.pn__k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pn__k span { background: var(--accent-soft); border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 10.5px; color: var(--muted); }
+.pn__k strong { display: block; font: 600 20px var(--serif); color: var(--ink); }
+.pn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12.5px; }
+.pn li { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pn li small { color: var(--muted); font-size: 11px; }
+.pn i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 11px; font-weight: 700; }
+.pn .ok { background: #dcebdf; color: #2f6b45; } .pn .no { background: #f3dcdc; color: #9b2f3b; } .pn .wt { background: var(--line); color: var(--muted); }
+.pn__b { margin-top: auto; text-align: center; border: 1px solid var(--line); border-radius: 999px; padding: 8px; font-size: 12px; font-weight: 600; }
+
+/* Planes: pasos de pago y medidores */
+.how3 { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.how3 li { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.how3 i { grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: 600 16px var(--serif); font-style: normal; }
+.how3 b { font-size: 15px; } .how3 span { color: var(--muted); font-size: 13px; }
+.meters { display: grid; gap: 10px; margin-top: 16px; }
+.meter span { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.meter b { color: var(--ink); font-weight: 600; }
+.meter i { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--line); position: relative; overflow: hidden; }
+.meter i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--accent); border-radius: 3px; }
+
+/* Packs: sobres que muestran cuántas invitaciones trae el lote */
+.pack__env { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.pack__env i { width: 26px; height: 18px; border-radius: 3px; background: linear-gradient(135deg, transparent 49%, rgba(0,0,0,.14) 50%) , var(--accent-soft); border: 1px solid var(--line); position: relative; }
+.pack__env i::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--gold); }
+.pack__p s { font: 400 15px var(--sans); color: var(--muted); margin-left: 6px; }
+.pack .pack__u { color: var(--muted); } .pack__u b { color: var(--ink); }
+@media (max-width: 900px) { .flow { grid-template-columns: repeat(2, 1fr); } .how3 { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .flow { gap: 20px 12px; } }
+.pack .pack__p { font: 600 34px/1.1 var(--serif); color: var(--ink); font-variant-numeric: lining-nums; }
+.pack .pack__p s { font: 400 15px var(--sans); color: var(--muted); }
+.how3 i { font: 600 15px var(--sans); }
+.pn__k strong, .pack__p { font-variant-numeric: lining-nums; }
