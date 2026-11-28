@@ -237,3 +237,15 @@ dialog.small { width: min(100% - 24px, 420px); }
 .album-del { position: absolute; top: 4px; right: 4px; width: 34px; min-height: 34px; background: var(--surface); color: var(--danger); }
 .album-confirm { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 6px; text-align: center; font-size: .8rem; font-weight: 600; background: color-mix(in srgb, var(--surface) 94%, transparent); }
 .album-confirm div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+
+/* Imprimibles */
+.print-list { display: grid; gap: 10px; }
+.print-piece { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.print-piece.off { opacity: .85; }
+.print-ico { flex: none; display: grid; place-items: center; width: 46px; height: 58px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); }
+.print-ico svg { width: 22px; height: 22px; }
+.print-txt { display: grid; gap: 2px; flex: 1; min-width: 0; font-size: .88rem; }
+.print-txt b { font-size: .95rem; }
+.print-warn { color: var(--danger); font-weight: 600; font-size: .84rem; }
+.print-dl { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 520px) { .print-piece { flex-wrap: wrap; } .print-piece .btn { width: 100%; } .print-dl .btn { flex: 1 1 100%; white-space: normal; } }

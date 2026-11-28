@@ -11,6 +11,7 @@ import json
 import re
 import time
 
+import segno
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
 from starlette.background import BackgroundTask
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
@@ -91,6 +92,22 @@ def editor_page(event_id: str, request: Request):
     if not auth.principal(request):
         return RedirectResponse("/panel", 302)
     return HTMLResponse((WEB_DIR / "editor.html").read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
+
+
+PRINT_PIECES = ("cartel", "tarjetas", "invitacion")
+
+
+@app.get("/panel/imprimir/{event_id}", response_class=HTMLResponse)
+def print_page(event_id: str, request: Request, pieza: str = "cartel"):
+    """Printable pieces (poster, challenge cards, invitation QR cards): an A4 page the browser prints / saves as PDF."""
+    p = auth.principal(request)
+    if not p:
+        return RedirectResponse("/panel", 302)
+    _event(event_id, p)
+    if pieza not in PRINT_PIECES:
+        raise HTTPException(404, "Esa pieza no existe")
+    return HTMLResponse((WEB_DIR / "print.html").read_text(encoding="utf-8"),
+                        headers={"Cache-Control": "no-cache", "X-Robots-Tag": "noindex"})
 
 
 @app.get("/_preview/", response_class=HTMLResponse)
@@ -452,6 +469,23 @@ def event_rsvp_csv(event_id: str, p: dict = User):
                     time.strftime("%Y-%m-%d %H:%M", time.localtime(r["at"]))])
     return Response("﻿" + out.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="confirmaciones-{ev["slug"]}.csv"'})
+
+
+# ---------- QR codes (panel) ----------
+
+@app.get("/api/events/{event_id}/qr.svg")
+def event_qr(event_id: str, target: str = "invite", download: int = 0, p: dict = User):
+    ev = _event(event_id, p)
+    if target not in ("invite", "album"):
+        raise HTTPException(400, "Destino de QR inválido")
+    url = f"{BASE_URL}/{ev['slug']}/" + ("?album=1" if target == "album" else "")
+    buf = io.BytesIO()
+    segno.make(url, error="q", micro=False).save(buf, kind="svg", scale=10, border=3, dark="#1c1a15", light="#ffffff",
+                                                  xmldecl=False, nl=False)
+    headers = {"Cache-Control": "private, max-age=300"}
+    if download:
+        headers["Content-Disposition"] = f'attachment; filename="qr-{target}-{ev["slug"]}.svg"'
+    return Response(buf.getvalue(), media_type="image/svg+xml", headers=headers)
 
 
 # ---------- Album (panel) ----------

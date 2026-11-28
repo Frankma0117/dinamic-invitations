@@ -203,6 +203,7 @@ function card(ev) {
     h('div', { class: 'ev-actions second' },
       h('button', { class: 'btn sm', type: 'button', onclick: () => rsvpDialog(ev) }, '💬 Confirmaciones'),
       h('button', { class: 'btn sm', type: 'button', onclick: () => albumDialog(ev) }, ico('camera'), 'Álbum'),
+      h('button', { class: 'btn sm', type: 'button', onclick: () => printDialog(ev) }, ico('printer'), 'Imprimibles'),
       (plan !== 'pro' || ev.expired) && h('button', { class: 'btn sm gold', type: 'button', onclick: () => plansDialog({ event: ev }) }, '✨ Mejorar plan')));
 }
 
@@ -434,6 +435,9 @@ async function plansDialog({ event = null, highlight = null } = {}) {
 const ICO = {
   camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  printer: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+  qr: '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>',
+  grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
 };
 const ico = k => h('span', { class: 'ico', 'aria-hidden': 'true', svg: `<svg viewBox="0 0 24 24" class="ic">${ICO[k]}</svg>` });
@@ -478,6 +482,39 @@ async function albumDialog(ev) {
   }
   try { data = await api(`/api/events/${ev.id}/album`); draw(); }
   catch (e) { draw(e.message); }
+}
+
+/* ---------- Imprimibles ---------- */
+
+async function printDialog(ev) {
+  const m = modal('Imprimibles', { wide: true });
+  const draw = (cfg, error) => {
+    const albumOn = !!cfg?.album?.enabled && ev.limits?.album !== false;
+    const warn = ev.limits?.album === false ? 'Tu plan no incluye el álbum.' : 'Activa el álbum en Compartir.';
+    const piece = (key, icon, title, text, needsAlbum) => {
+      const off = needsAlbum && !albumOn;
+      return h('div', { class: `print-piece${off ? ' off' : ''}` },
+        h('div', { class: 'print-ico' }, ico(icon)),
+        h('div', { class: 'print-txt' }, h('b', null, title), h('span', { class: 'muted' }, text),
+          off && h('span', { class: 'print-warn' }, warn)),
+        off
+          ? h('a', { class: 'btn sm', href: `/panel/editar/${ev.id}` }, 'Ir al editor')
+          : h('a', { class: 'btn sm primary', href: `/panel/imprimir/${ev.id}?pieza=${key}`, target: '_blank', rel: 'noopener' }, ico('printer'), 'Abrir'));
+    };
+    m.set(`Imprimibles · ${ev.title}`,
+      error && h('p', { class: 'error' }, error),
+      h('p', { class: 'muted', style: { margin: 0 } }, 'Cada pieza se abre en otra pestaña lista para imprimir o guardar como PDF (tamaño A4).'),
+      h('div', { class: 'print-list' },
+        piece('cartel', 'camera', 'Cartel del álbum', 'Una hoja con el QR grande y "Escanea y sube tus fotos". Para pegar en la entrada o en las mesas.', true),
+        piece('tarjetas', 'grid', 'Tarjetas de retos', '8 tarjetas recortables con un reto de fotos y el QR del álbum.', true),
+        piece('invitacion', 'qr', 'Tarjetas con el QR de la invitación', '4 tarjetas por hoja para pegar en un regalo o un sobre.', false)),
+      h('div', { class: 'print-dl' },
+        h('a', { class: 'btn sm', href: `/api/events/${ev.id}/qr.svg?target=invite&download=1`, download: `qr-invitacion-${ev.slug}.svg` }, ico('download'), 'Descargar QR de la invitación (.svg)'),
+        h('a', { class: 'btn sm', href: `/api/events/${ev.id}/qr.svg?target=album&download=1`, download: `qr-album-${ev.slug}.svg` }, ico('download'), 'Descargar QR del álbum (.svg)')),
+      h('div', { class: 'dlg-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => m.d.close() }, 'Cerrar')));
+  };
+  try { const full = await api(`/api/events/${ev.id}`); draw(full.config); }
+  catch (e) { draw(null, e.message); }
 }
 
 /* ---------- RSVP ---------- */

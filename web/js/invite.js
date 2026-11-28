@@ -30,6 +30,12 @@ function confettiBurst(colors) {
   window.confetti({ ...opts, origin: { x: .8, y: .7 }, angle: 120 });
 }
 
+function goToAlbum() {
+  const go = () => document.getElementById('s-album')?.scrollIntoView({ block: 'start', behavior: 'auto' });
+  requestAnimationFrame(() => requestAnimationFrame(go));
+  setTimeout(go, 700);                       // the images above finish loading and move the page
+}
+
 function render(raw, { replay = false, as } = {}) {
   cleanups.forEach(fn => fn()); cleanups = [];
   music?.destroy(); music = null;
@@ -60,13 +66,15 @@ function render(raw, { replay = false, as } = {}) {
     document.documentElement.classList.add('opened');
     cleanups.push(startReveal(app, () => sound('page')), startAutoVideos(app));
   };
-  const iv = introMedia(cfg);
+  // QR del álbum (?album=1): sin sobre ni video, directo a la sección del álbum (si no está habilitado, todo normal).
+  const direct = !PREVIEW && params.get('album') === '1' && !!cfg.album?.enabled;
+  const iv = direct ? null : introMedia(cfg);
   let ivEl = null;
   // Music + an invitation video: by default the music plays and the video is silent (a designed card); or the video's own sound.
   const musicWithVideo = !!music && iv?.kind === 'video' && cfg.music.duringVideo !== 'video';
   const afterOpen = () => {
     opened = true;
-    if (cfg.opening.confetti) confettiBurst(colors);
+    if (cfg.opening.confetti && !direct) confettiBurst(colors);
     if (iv) {
       if (iv.kind === 'video' && !musicWithVideo) music?.pause();
       const close = playIntroMedia(iv, { videoEmbed, el: ivEl, decor: theme.decor, sound, silent: musicWithVideo,
@@ -77,7 +85,7 @@ function render(raw, { replay = false, as } = {}) {
 
   if (opened && !replay) { music?.show(); showCard(); return; }
   document.documentElement.classList.remove('opened');
-  if (cfg.opening.style === 'none') {
+  if (direct || cfg.opening.style === 'none') {
     // No tap means no audio yet: the music starts with the first touch anywhere.
     if (music) {
       music.show();
@@ -86,6 +94,7 @@ function render(raw, { replay = false, as } = {}) {
       cleanups.push(() => removeEventListener('pointerdown', first));
     }
     afterOpen();
+    if (direct) goToAlbum();
     return;
   }
   cleanups.push(playOpening(cfg, {
