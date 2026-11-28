@@ -3,17 +3,42 @@
   "meta": {
     "title": "Mi cumpleaños · Samuel cumple 5",
     "description": "Toca para abrir tu invitación.",
-    "image": ""
+    "image": "/assets/fotos/pastel.jpg"
   },
-  "guests": [],
+  "guests": [
+    {
+      "slug": "familia-gomez",
+      "name": "Familia Gómez",
+      "greeting": "Queridos amigos",
+      "message": "",
+      "image": "",
+      "seats": 4
+    },
+    {
+      "slug": "tia-marta",
+      "name": "Tía Marta",
+      "greeting": "Querida tía",
+      "message": "",
+      "image": "",
+      "seats": 2
+    },
+    {
+      "slug": "lucas",
+      "name": "Lucas",
+      "greeting": "Querido Lucas",
+      "message": "",
+      "image": "",
+      "seats": 2
+    }
+  ],
   "event": {
     "tz": "-05:00",
     "endTime": "",
     "name": "mi fiesta de cumpleaños",
     "date": "2026-12-12",
     "time": "15:00",
-    "venue": "Nombre del lugar",
-    "address": "Dirección"
+    "venue": "Parque de la Alegría",
+    "address": "Calle 100 # 15-20, Bogotá"
   },
   "opening": {
     "style": "envelope",
@@ -41,7 +66,20 @@
       "text": "Habrá juegos, torta, sorpresas y mucha diversión. ¡No puedes faltar!"
     },
     "media": {
-      "enabled": false
+      "enabled": true,
+      "kind": "image",
+      "image": {
+        "src": "/assets/fotos/pastel.jpg",
+        "alt": "Postre de cumpleaños",
+        "effect": "kenburns"
+      },
+      "video": {
+        "src": "",
+        "url": "",
+        "poster": "",
+        "play": "muted",
+        "intro": false
+      }
     },
     "closing": {
       "enabled": true,
@@ -60,7 +98,53 @@
       "enabled": true
     },
     "location": {
-      "enabled": true
+      "enabled": true,
+      "title": "Ubicación",
+      "buttonText": "Cómo llegar",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
+      "embed": true
+    },
+    "gallery": {
+      "enabled": true,
+      "title": "Galería",
+      "images": [
+        {
+          "src": "/assets/fotos/globos.jpg",
+          "alt": "Globos de colores"
+        },
+        {
+          "src": "/assets/fotos/pastel.jpg",
+          "alt": "Torta de cumpleaños"
+        },
+        {
+          "src": "/assets/fotos/brindis.jpg",
+          "alt": "Brindis"
+        }
+      ]
+    },
+    "itinerary": {
+      "enabled": true,
+      "title": "Programa",
+      "items": [
+        {
+          "time": "15:00",
+          "title": "Llegada",
+          "text": "Juegos y bienvenida"
+        },
+        {
+          "time": "16:30",
+          "title": "Piñata",
+          "text": "Dulces para todos"
+        },
+        {
+          "time": "17:00",
+          "title": "Torta",
+          "text": "¡A cantar!"
+        }
+      ]
+    },
+    "dresscode": {
+      "enabled": false
     }
   }
 }

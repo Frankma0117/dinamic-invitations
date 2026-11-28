@@ -3,7 +3,7 @@
   "meta": {
     "title": "Prom · Una tarde para celebrar",
     "description": "Gracias por ser parte de nuestro camino. Toca para abrir tu invitación.",
-    "image": "",
+    "image": "/assets/fotos/confeti.jpg",
     "url": ""
   },
   "guest": {
@@ -13,14 +13,20 @@
   },
   "guests": [
     {
-      "slug": "carolina-arevalo",
+      "slug": "ana-perez",
       "name": "Ana Pérez",
-      "phone": "",
       "greeting": "Querida tutora",
       "message": "",
       "image": "",
-      "video": "",
-      "seats": ""
+      "seats": 2
+    },
+    {
+      "slug": "familia-lopez",
+      "name": "Familia López",
+      "greeting": "Querida familia",
+      "message": "",
+      "image": "",
+      "seats": 4
     }
   ],
   "share": {
@@ -76,11 +82,11 @@
     },
     "media": {
       "enabled": true,
-      "kind": "video",
+      "kind": "image",
       "image": {
-        "src": "",
-        "alt": "",
-        "effect": "none"
+        "src": "/assets/fotos/confeti.jpg",
+        "alt": "Confeti en la fiesta",
+        "effect": "kenburns"
       },
       "video": {
         "src": "",
@@ -99,9 +105,9 @@
       "doneText": "¡Hoy es el gran día!"
     },
     "location": {
-      "enabled": false,
+      "enabled": true,
       "title": "Ubicación",
-      "mapsUrl": "",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
       "embed": true,
       "buttonText": "Cómo llegar"
     },
@@ -120,9 +126,22 @@
       "items": []
     },
     "gallery": {
-      "enabled": false,
+      "enabled": true,
       "title": "Galería",
-      "images": []
+      "images": [
+        {
+          "src": "/assets/fotos/confeti.jpg",
+          "alt": "Fiesta con confeti"
+        },
+        {
+          "src": "/assets/fotos/concierto.jpg",
+          "alt": "Pista de baile"
+        },
+        {
+          "src": "/assets/fotos/brindis.jpg",
+          "alt": "Brindis"
+        }
+      ]
     },
     "rsvp": {
       "enabled": true,

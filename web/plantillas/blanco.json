@@ -3,17 +3,26 @@
   "meta": {
     "title": "Título del evento",
     "description": "Toca para abrir tu invitación.",
-    "image": ""
+    "image": "/assets/fotos/mesa.jpg"
   },
-  "guests": [],
+  "guests": [
+    {
+      "slug": "invitado-uno",
+      "name": "Invitado Uno",
+      "greeting": "Hola",
+      "message": "",
+      "image": "",
+      "seats": 2
+    }
+  ],
   "event": {
     "tz": "-05:00",
     "endTime": "",
     "name": "",
     "date": "",
     "time": "",
-    "venue": "",
-    "address": ""
+    "venue": "Salón principal",
+    "address": "Calle 100 # 15-20, Bogotá"
   },
   "opening": {
     "style": "envelope",
@@ -41,7 +50,20 @@
       "text": ""
     },
     "media": {
-      "enabled": false
+      "enabled": true,
+      "kind": "image",
+      "image": {
+        "src": "/assets/fotos/mesa.jpg",
+        "alt": "Mesa decorada",
+        "effect": "kenburns"
+      },
+      "video": {
+        "src": "",
+        "url": "",
+        "poster": "",
+        "play": "muted",
+        "intro": false
+      }
     },
     "closing": {
       "enabled": true,
@@ -58,6 +80,22 @@
     },
     "countdown": {
       "enabled": true
+    },
+    "gallery": {
+      "enabled": false
+    },
+    "itinerary": {
+      "enabled": false
+    },
+    "dresscode": {
+      "enabled": false
+    },
+    "location": {
+      "enabled": true,
+      "title": "Ubicación",
+      "buttonText": "Cómo llegar",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
+      "embed": true
     }
   }
 }

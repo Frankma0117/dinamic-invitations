@@ -3,17 +3,42 @@
   "meta": {
     "title": "Nos casamos · Laura & Miguel",
     "description": "Toca para abrir tu invitación.",
-    "image": ""
+    "image": "/assets/fotos/boda.jpg"
   },
-  "guests": [],
+  "guests": [
+    {
+      "slug": "ana-y-carlos",
+      "name": "Ana y Carlos",
+      "greeting": "Queridos amigos",
+      "message": "",
+      "image": "",
+      "seats": 2
+    },
+    {
+      "slug": "familia-torres",
+      "name": "Familia Torres",
+      "greeting": "Querida familia",
+      "message": "",
+      "image": "",
+      "seats": 4
+    },
+    {
+      "slug": "sofia-ramirez",
+      "name": "Sofía Ramírez",
+      "greeting": "Querida Sofía",
+      "message": "",
+      "image": "",
+      "seats": 1
+    }
+  ],
   "event": {
     "tz": "-05:00",
     "endTime": "",
     "name": "nuestra boda",
     "date": "2027-03-20",
     "time": "16:00",
-    "venue": "Nombre del lugar",
-    "address": "Dirección del lugar"
+    "venue": "Hacienda Los Almendros",
+    "address": "Calle 100 # 15-20, Bogotá"
   },
   "opening": {
     "style": "envelope",
@@ -41,7 +66,20 @@
       "text": "Con la bendición de Dios y de nuestros padres, queremos compartir contigo el día más especial de nuestras vidas."
     },
     "media": {
-      "enabled": false
+      "enabled": true,
+      "kind": "image",
+      "image": {
+        "src": "/assets/fotos/boda.jpg",
+        "alt": "Novia con ramo al atardecer",
+        "effect": "kenburns"
+      },
+      "video": {
+        "src": "",
+        "url": "",
+        "poster": "",
+        "play": "muted",
+        "intro": false
+      }
     },
     "closing": {
       "enabled": true,
@@ -60,32 +98,63 @@
       "enabled": true
     },
     "location": {
-      "enabled": true
+      "enabled": true,
+      "title": "Ubicación",
+      "buttonText": "Cómo llegar",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
+      "embed": true
     },
     "dresscode": {
       "enabled": true,
       "title": "Código de vestimenta",
       "text": "Formal",
-      "colors": []
+      "colors": [
+        "#f5efe6",
+        "#9a7424",
+        "#3b4a3a"
+      ]
     },
     "itinerary": {
       "enabled": true,
-      "title": "Itinerario",
+      "title": "Programa",
       "items": [
         {
           "time": "16:00",
           "title": "Ceremonia",
-          "text": ""
+          "text": "Jardín principal"
         },
         {
-          "time": "18:00",
-          "title": "Recepción",
-          "text": ""
+          "time": "17:30",
+          "title": "Cóctel",
+          "text": "Brindis de bienvenida"
         },
         {
-          "time": "20:00",
-          "title": "¡Fiesta!",
-          "text": ""
+          "time": "19:00",
+          "title": "Cena",
+          "text": "Mesas del salón"
+        },
+        {
+          "time": "21:00",
+          "title": "Baile",
+          "text": "¡A bailar hasta cansarnos!"
+        }
+      ]
+    },
+    "gallery": {
+      "enabled": true,
+      "title": "Galería",
+      "images": [
+        {
+          "src": "/assets/fotos/carpa.jpg",
+          "alt": "Carpa con mesas elegantes"
+        },
+        {
+          "src": "/assets/fotos/mesa.jpg",
+          "alt": "Mesa principal con flores"
+        },
+        {
+          "src": "/assets/fotos/mesa-larga.jpg",
+          "alt": "Mesa larga decorada"
         }
       ]
     }

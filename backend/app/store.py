@@ -113,7 +113,14 @@ def seed_demos() -> None:
             continue
         slug = f"demo-{key}"
         with _lock:
-            if any(e.get("slug") == slug for e in all_events()):
+            old = next((e for e in all_events() if e.get("slug") == slug), None)
+            if old:                                  # system demos always follow their template
+                if old.get("owner") == "system":
+                    cfg = template_config(key)
+                    if old.get("config") != cfg:
+                        old["config"] = cfg
+                        old["updated_at"] = time.time()
+                        _write(old)
                 continue
             now = time.time()
             _write({"id": secrets.token_hex(5), "title": f"Demo: {label}", "slug": slug, "template": key,

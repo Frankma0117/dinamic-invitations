@@ -3,17 +3,42 @@
   "meta": {
     "title": "XV Años · Valentina",
     "description": "Toca para abrir tu invitación.",
-    "image": ""
+    "image": "/assets/fotos/confeti.jpg"
   },
-  "guests": [],
+  "guests": [
+    {
+      "slug": "familia-herrera",
+      "name": "Familia Herrera",
+      "greeting": "Queridos tíos",
+      "message": "",
+      "image": "",
+      "seats": 4
+    },
+    {
+      "slug": "camila-rojas",
+      "name": "Camila Rojas",
+      "greeting": "Querida Cami",
+      "message": "",
+      "image": "",
+      "seats": 2
+    },
+    {
+      "slug": "juan-pardo",
+      "name": "Juan Pardo",
+      "greeting": "Querido Juan",
+      "message": "",
+      "image": "",
+      "seats": 1
+    }
+  ],
   "event": {
     "tz": "-05:00",
     "endTime": "",
     "name": "mis quince años",
     "date": "2027-02-13",
     "time": "19:00",
-    "venue": "Nombre del salón",
-    "address": "Dirección del salón"
+    "venue": "Salón Gran Jardín",
+    "address": "Calle 100 # 15-20, Bogotá"
   },
   "opening": {
     "style": "curtain",
@@ -41,7 +66,20 @@
       "text": "Hay momentos inolvidables que se guardan en el corazón para siempre. Por eso quiero que compartas conmigo esta noche tan especial."
     },
     "media": {
-      "enabled": false
+      "enabled": true,
+      "kind": "image",
+      "image": {
+        "src": "/assets/fotos/confeti.jpg",
+        "alt": "Confeti en la pista de baile",
+        "effect": "kenburns"
+      },
+      "video": {
+        "src": "",
+        "url": "",
+        "poster": "",
+        "play": "muted",
+        "intro": false
+      }
     },
     "closing": {
       "enabled": true,
@@ -60,7 +98,11 @@
       "enabled": true
     },
     "location": {
-      "enabled": true
+      "enabled": true,
+      "title": "Ubicación",
+      "buttonText": "Cómo llegar",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
+      "embed": true
     },
     "dresscode": {
       "enabled": true,
@@ -69,6 +111,50 @@
       "colors": [
         "#000000",
         "#d4af37"
+      ]
+    },
+    "gallery": {
+      "enabled": true,
+      "title": "Galería",
+      "images": [
+        {
+          "src": "/assets/fotos/confeti.jpg",
+          "alt": "Confeti en la pista"
+        },
+        {
+          "src": "/assets/fotos/carpa.jpg",
+          "alt": "Salón decorado"
+        },
+        {
+          "src": "/assets/fotos/brindis.jpg",
+          "alt": "Brindis con amigos"
+        }
+      ]
+    },
+    "itinerary": {
+      "enabled": true,
+      "title": "Programa",
+      "items": [
+        {
+          "time": "19:00",
+          "title": "Recepción",
+          "text": "Bienvenida con cóctel"
+        },
+        {
+          "time": "20:00",
+          "title": "Vals",
+          "text": "Baile de los quince"
+        },
+        {
+          "time": "21:00",
+          "title": "Cena",
+          "text": "Banquete"
+        },
+        {
+          "time": "22:00",
+          "title": "Fiesta",
+          "text": "Pista abierta"
+        }
       ]
     }
   }

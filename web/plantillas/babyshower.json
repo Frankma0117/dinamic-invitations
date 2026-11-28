@@ -3,17 +3,42 @@
   "meta": {
     "title": "Baby Shower · Esperando a Sofía",
     "description": "Toca para abrir tu invitación.",
-    "image": ""
+    "image": "/assets/fotos/globos.jpg"
   },
-  "guests": [],
+  "guests": [
+    {
+      "slug": "abuela-rosa",
+      "name": "Abuela Rosa",
+      "greeting": "Querida abuela",
+      "message": "",
+      "image": "",
+      "seats": 2
+    },
+    {
+      "slug": "laura-castro",
+      "name": "Laura Castro",
+      "greeting": "Querida Laura",
+      "message": "",
+      "image": "",
+      "seats": 2
+    },
+    {
+      "slug": "familia-pena",
+      "name": "Familia Peña",
+      "greeting": "Queridos amigos",
+      "message": "",
+      "image": "",
+      "seats": 3
+    }
+  ],
   "event": {
     "tz": "-05:00",
     "endTime": "",
     "name": "el baby shower de Sofía",
     "date": "2026-12-06",
     "time": "15:00",
-    "venue": "Nombre del lugar",
-    "address": "Dirección"
+    "venue": "Casa de la abuela Rosa",
+    "address": "Calle 100 # 15-20, Bogotá"
   },
   "opening": {
     "style": "diptych",
@@ -41,7 +66,20 @@
       "text": "Muy pronto llegará una personita que ya llena nuestros corazones. Queremos celebrarlo contigo."
     },
     "media": {
-      "enabled": false
+      "enabled": true,
+      "kind": "image",
+      "image": {
+        "src": "/assets/fotos/globos.jpg",
+        "alt": "Globos de colores",
+        "effect": "kenburns"
+      },
+      "video": {
+        "src": "",
+        "url": "",
+        "poster": "",
+        "play": "muted",
+        "intro": false
+      }
     },
     "closing": {
       "enabled": true,
@@ -60,7 +98,53 @@
       "enabled": true
     },
     "location": {
-      "enabled": true
+      "enabled": true,
+      "title": "Ubicación",
+      "buttonText": "Cómo llegar",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
+      "embed": true
+    },
+    "gallery": {
+      "enabled": true,
+      "title": "Galería",
+      "images": [
+        {
+          "src": "/assets/fotos/globos.jpg",
+          "alt": "Globos"
+        },
+        {
+          "src": "/assets/fotos/mesa-larga.jpg",
+          "alt": "Mesa de dulces"
+        },
+        {
+          "src": "/assets/fotos/pastel.jpg",
+          "alt": "Postres"
+        }
+      ]
+    },
+    "itinerary": {
+      "enabled": true,
+      "title": "Programa",
+      "items": [
+        {
+          "time": "15:00",
+          "title": "Bienvenida",
+          "text": "Café y galletas"
+        },
+        {
+          "time": "15:45",
+          "title": "Juegos",
+          "text": "Premios para ganadores"
+        },
+        {
+          "time": "16:30",
+          "title": "Regalos",
+          "text": "Para la bebé"
+        }
+      ]
+    },
+    "dresscode": {
+      "enabled": false
     }
   }
 }
