@@ -6,7 +6,7 @@ PLANS = [
         "brand": True, "days": 30, "rsvp_panel": False, "rsvp_export": False, "custom_slug": False,
         "tagline": "Para probar tu primera invitación",
         "features": ["Hasta 15 invitados con enlace propio", "Todas las plantillas y temas", "Vigente 30 días",
-                     "Conteo de confirmaciones", "Lleva la marca «Hecho con Canix»"],
+                     "Conteo de confirmaciones", "Lleva la marca «Hecho con Sobrecito»"],
     },
     {
         "id": "evento", "name": "Evento", "price": 39900, "max_guests": 100, "video": True, "video_mb": 150, "audio": True,

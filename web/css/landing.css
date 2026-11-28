@@ -464,3 +464,15 @@ h1 em { animation: none; }
 .bub em { display: inline-grid; vertical-align: -2px; font-style: normal; } .bub em .ic { width: 14px; height: 14px; stroke-width: 2.6; }
 .ok .ic, i.ok .ic { width: 12px; height: 12px; stroke-width: 3; display: inline-block; }
 .b { min-height: 200px; } .b--photo .b__ic { margin-bottom: 36px; }
+
+/* Planes: guia y mascota */
+.pick { margin: 8px 0 28px; }
+.pick__g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+.pick__g article { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+.pick__g b { font: 600 22px var(--serif); display: block; margin-bottom: 6px; }
+.pick__g p { color: var(--muted); font-size: 15px; }
+.pick__n { margin-top: 14px; color: var(--muted); font-size: 14.5px; max-width: 70ch; }
+@media (max-width: 760px) { .pick__g { grid-template-columns: 1fr; } }
+.lacre { width: 110px; height: auto; display: block; margin: 0 auto 10px; }
+@media (prefers-reduced-motion: no-preference) { .lacre { animation: lacre-bob 3.6s var(--ease) infinite; } @keyframes lacre-bob { 50% { transform: translateY(-6px) rotate(-2deg); } } }
+.cta { text-align: center; }
