@@ -5,8 +5,10 @@
   /<slug>/  /<slug>/<guest>/ → the invitation (general / for one guest), with its WhatsApp preview
   /api/...                   → JSON (public: /api/i/<slug>; the rest needs the session)
 """
+import asyncio
 import csv
 import io
+import contextlib
 import json
 import re
 import time
@@ -17,11 +19,20 @@ from starlette.background import BackgroundTask
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import album, auth, media, ogimage, pages, payments, plans, rsvp, store, users
+from . import album, auth, media, ogimage, pages, payments, plans, reminders, rsvp, store, users
 from .errors import ApiError
 from .settings import ALBUM_DIR, BASE_URL, CHUNK_MAX, MEDIA_DIR, PAY_WHATSAPP, RESERVED, WEB_DIR
 
-app = FastAPI(title="Invitaciones", docs_url=None, redoc_url=None, openapi_url=None)
+@contextlib.asynccontextmanager
+async def lifespan(_app):
+    task = asyncio.create_task(reminders.loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+
+
+app = FastAPI(title="Invitaciones", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 auth.ensure_admin()
 store.seed_demos()
 admin = [Depends(auth.require_admin)]
@@ -449,6 +460,17 @@ def event_rsvp(event_id: str, p: dict = User):
     if p["role"] != "admin" and not store.plan_of(ev)["rsvp_panel"]:
         return {"summary": summary, "items": [], "locked": True}
     return {"summary": summary, "items": [rsvp.public_row(r) for r in sorted(data, key=lambda r: r["at"], reverse=True)], "locked": False}
+
+
+@app.post("/api/events/{event_id}/notify/test")
+async def event_notify_test(event_id: str, p: dict = User):
+    ev = _event(event_id, p)
+    if p["role"] != "admin" and not store.plan_of(ev).get("notify"):
+        raise ApiError(403, "Los avisos por WhatsApp están disponibles desde el plan Evento.", "plan")
+    ok, msg = await asyncio.to_thread(reminders.send_test, ev)
+    if not ok:
+        raise ApiError(429 if "hace poco" in msg else 400, msg, "notify")
+    return {"ok": True, "message": msg}
 
 
 def _csv_cell(v) -> str:

@@ -33,5 +33,10 @@ WOMPI_EVENTS_SECRET = os.getenv("WOMPI_EVENTS_SECRET", "")
 WOMPI_ENV = os.getenv("WOMPI_ENV", "sandbox")          # sandbox | production
 PAY_WHATSAPP = re.sub(r"\D", "", os.getenv("PAY_WHATSAPP", ""))   # owner's number for manual payments (digits only)
 
+# WhatsApp reminders to the event owner through Canix (optional: without both the job does nothing).
+CANIX_URL = os.getenv("CANIX_URL", "").rstrip("/")
+CANIX_KEY = os.getenv("CANIX_KEY", "")
+REMINDERS_FILE = DATA_DIR / "reminders.json"
+
 for d in (EVENTS_DIR, MEDIA_DIR, TMP_DIR, USERS_DIR, ORDERS_DIR, RSVP_DIR, ALBUM_DIR):
     d.mkdir(parents=True, exist_ok=True)

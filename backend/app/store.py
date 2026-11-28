@@ -171,6 +171,15 @@ def clean_challenges(raw) -> list:
     return out[:20]
 
 
+def clean_notify(raw) -> dict:
+    """WhatsApp reminders: {enabled: bool, phone: 8-15 digits}. An invalid phone leaves it empty and disabled."""
+    raw = raw if isinstance(raw, dict) else {}
+    phone = re.sub(r"\D", "", str(raw.get("phone") or "")) if isinstance(raw.get("phone"), (str, int)) else ""
+    if not 8 <= len(phone) <= 15:
+        phone = ""
+    return {"enabled": raw.get("enabled") is True and bool(phone), "phone": phone}
+
+
 def save(event_id: str, *, config=None, title=None, slug=None) -> dict:
     with _lock:
         ev = get(event_id)
@@ -179,6 +188,8 @@ def save(event_id: str, *, config=None, title=None, slug=None) -> dict:
         if config is not None:
             if isinstance(config.get("album"), dict) and "challenges" in config["album"]:
                 config["album"]["challenges"] = clean_challenges(config["album"]["challenges"])
+            if "notify" in config:
+                config["notify"] = clean_notify(config["notify"])
             ev["config"] = config
         if title is not None:
             ev["title"] = str(title).strip()[:120] or ev["title"]

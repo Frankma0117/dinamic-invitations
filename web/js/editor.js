@@ -768,6 +768,36 @@ function albumCard() {
     on && retosEditor());
 }
 
+function notifyCard() {
+  const locked = !!ev.limits && ev.limits.notify === false;
+  const n = cfg.notify = { enabled: false, phone: '', ...(cfg.notify || {}) };
+  const digits = v => String(v || '').replace(/\D/g, '');
+  const valid = () => digits(n.phone).length >= 8 && digits(n.phone).length <= 15;
+  const on = !locked && !!n.enabled;
+  const sw = h('label', { class: 'switch' + (locked ? ' off' : '') },
+    h('input', { type: 'checkbox', checked: on, disabled: locked || null, 'aria-label': 'Avisos por WhatsApp',
+      onchange: e => {
+        if (e.target.checked && !valid()) { e.target.checked = false; return toast('Escribe primero tu número de WhatsApp con indicativo.'); }
+        n.enabled = e.target.checked; changed({ rebuild: true });
+      } }), h('i'), 'Avisos por WhatsApp');
+  const phoneIn = h('input', { type: 'tel', inputmode: 'numeric', value: n.phone || '', placeholder: '573001234567', 'aria-label': 'Tu WhatsApp para los avisos', disabled: locked || null,
+    onchange: e => { n.phone = digits(e.target.value); e.target.value = n.phone; if (!valid()) n.enabled = false; changed({ rebuild: true }); } });
+  const testBtn = h('button', { class: 'btn sm', type: 'button', disabled: !valid() || null, onclick: async () => {
+    testBtn.disabled = true;
+    try { await saveNow(); const r = await api(`/api/events/${EVENT_ID}/notify/test`, { method: 'POST' }); toast(r.message || 'Aviso enviado'); }
+    catch (e) { toast(e.message, 6000); }
+    testBtn.disabled = !valid();
+  } }, svg('<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>'), 'Enviar aviso de prueba');
+  return card({ icon: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'), title: 'Avisos por WhatsApp', sub: 'Te recordamos quién no ha confirmado' },
+    sw,
+    locked
+      ? h('p', { class: 'hint' }, 'Disponible desde el plan Evento. ', h('a', { href: '/panel?planes=1' }, 'Ver planes'))
+      : [
+        h('label', { class: 'field' }, h('span', null, 'Tu WhatsApp (con indicativo del país)'), phoneIn),
+        hint('Canix te escribirá al WhatsApp que indiques 7 y 2 días antes del evento si faltan confirmaciones. Puedes apagarlo cuando quieras.'),
+        h('div', null, testBtn)]);
+}
+
 function shareTab() {
   const m = cfg.meta;
   const slugIn = h('input', { type: 'text', value: ev.slug, 'aria-label': 'Dirección', disabled: slugLocked() || null, title: slugLocked() ? 'Tu plan no permite personalizar la dirección' : null, onchange: e => saveNow({ slug: e.target.value }).then(() => { e.target.value = ev.slug; }) });
@@ -794,6 +824,7 @@ function shareTab() {
         : hint('Se dibuja sola con los colores, la letra y el sello de tu invitación, y con el nombre de cada invitado.'),
       field('Texto debajo (opcional)', 'meta.description', { placeholder: 'Toca para abrirla', help: 'El título dice "Nombre, tienes una invitación" (o "Tienes una invitación" en el enlace general).' })),
     albumCard(),
+    notifyCard(),
     card({ icon: '💾', title: 'Copia de seguridad' },
       h('div', null, h('button', { class: 'btn sm', type: 'button', onclick: () => download(`${ev.slug || 'invitacion'}.json`, JSON.stringify(cfg, null, 2)) }, '⬇️ Descargar copia (.json)'))),
   );
