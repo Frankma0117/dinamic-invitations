@@ -125,3 +125,47 @@ html body .fx__trio img{height:230px;max-height:230px;width:100%;aspect-ratio:au
 html body .fx__big--dark h3{color:#f1ece2}
 html body .fx__big--dark p{color:#bdb8ac}
 @media(max-width:560px){html body .fx__trio,html body .fx__trio img{height:190px;max-height:190px}}
+.showc__search{position:relative;max-width:460px;margin:26px 0 0}
+.showc__search .ic{position:absolute;left:16px;top:50%;width:18px;height:18px;transform:translateY(-50%);opacity:.6;pointer-events:none}
+.showc__search input{width:100%;min-height:48px;padding:0 16px 0 44px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:2px;background:transparent;color:inherit;font:inherit;font-size:16px}
+.showc__search input:focus-visible{outline:2px solid #a98650;outline-offset:2px}
+.showc__empty{text-align:center;margin:28px 0 0;opacity:.75}
+.showc__ctl[hidden]{display:none!important}
+.showc__search input::-webkit-search-cancel-button{filter:grayscale(1)}
+
+/* Botón de contacto */
+.cbtn{display:inline-flex;align-items:center;gap:14px;min-height:52px;padding:6px 6px 6px 24px;border-radius:999px;background:linear-gradient(180deg,#dcc08a,#c9a76a);color:#14161f;font:600 1rem var(--sans);text-decoration:none;box-shadow:0 1px 0 rgb(255 255 255/.5) inset,0 8px 22px -10px rgb(0 0 0/.5);transition:transform .18s var(--ease),box-shadow .2s var(--ease)}
+.cbtn:active{transform:scale(.97)}
+.cbtn:focus-visible{outline:2px solid #f1ece2;outline-offset:3px}
+.cbtn__a{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;background:#14161f;color:#e3c88f;transition:transform .25s var(--ease)}
+.cbtn__a svg{width:18px;height:18px}
+.cbtn--light{background:#f1ece2}.cbtn--light .cbtn__a{color:#c9a76a}
+@media(hover:hover){.cbtn:hover{box-shadow:0 1px 0 rgb(255 255 255/.5) inset,0 12px 28px -10px rgb(0 0 0/.55)}.cbtn:hover .cbtn__a{transform:translateX(3px)}}
+.org .cbtn{flex:none}
+
+/* Extra IA dentro de los planes de pago */
+.plan__ia{margin:16px 0 20px;padding:12px 14px;border-radius:12px;border:1px dashed color-mix(in srgb,currentColor 28%,transparent);font-size:.88rem;line-height:1.45;opacity:.92}
+.plan__ia b{display:block;margin-bottom:2px;font-weight:600}
+.plan:has(.plan__ia) ul{margin-bottom:0}
+
+/* Footer */
+.foot{background:#0b0d11;position:relative;overflow:hidden}
+.foot__top2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px 40px;padding-block:clamp(44px,6vw,72px);border-bottom:1px solid rgb(255 255 255/.1)}
+.foot__lema2{margin:0;max-width:20ch;font:400 clamp(2rem,4.2vw,3.4rem)/1.05 var(--serif);color:#f1ece2}
+.foot__in2{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.1fr;gap:40px 32px;padding-block:clamp(36px,5vw,56px)}
+.foot__in2 nav{display:grid;gap:4px;align-content:start}
+.foot__in2 nav a{color:#d7d2c7;text-decoration:none;padding:5px 0;transition:color .2s var(--ease)}
+.foot__in2 h3{margin:0 0 10px;font:600 .75rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#c9a76a}
+.foot__brand .social{margin-top:6px}
+.social a[aria-disabled="true"]{opacity:.55;cursor:default}
+.foot__cania{position:relative;display:grid;gap:4px;align-content:start;padding:22px 64px 22px 22px;border-radius:18px;border:1px solid rgb(255 255 255/.14);background:linear-gradient(160deg,rgb(255 255 255/.06),rgb(255 255 255/.02));color:#f1ece2;text-decoration:none;transition:border-color .2s var(--ease),transform .2s var(--ease)}
+.foot__cania-k{font:600 .72rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#a4a29b}
+.foot__cania b{font:400 2.2rem/1 var(--serif)}
+.foot__cania-s{color:#bdb8ac;font-size:.9rem}
+.foot__cania .cbtn__a{position:absolute;right:16px;top:50%;margin-top:-20px;background:#c9a76a;color:#14161f}
+.foot__c2{margin:0;padding:20px 0 28px;border-top:1px solid rgb(255 255 255/.1);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;color:#a4a29b;font-size:.85rem}
+@media(hover:hover){.foot__in2 nav a:hover{color:#fff}.foot__cania:hover{border-color:#c9a76a}.foot__cania:hover .cbtn__a{transform:translate(2px,-2px)}}
+@media(max-width:900px){.foot__in2{grid-template-columns:1fr 1fr}.foot__brand{grid-column:1/-1}}
+@media(max-width:560px){.foot__in2{grid-template-columns:1fr}.foot__top2 .cbtn{width:100%;justify-content:space-between}.org .cbtn,.faqw__side .cbtn{width:100%;justify-content:space-between}}
+html body .foot .cbtn--light{color:#14161f}
+html body .foot .cbtn--light span:first-child{color:#14161f}

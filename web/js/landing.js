@@ -22,9 +22,9 @@ const FALLBACK = {
     { id: 'gratis', name: 'Gratis', price: 0, tagline: 'Para probar tu primera invitación', max_guests: 15, days: 30, video_mb: 0, rsvp_panel: false, rsvp_export: false, custom_slug: false, brand: true,
       features: ['Hasta 15 invitados con enlace propio', 'Todas las plantillas y temas', 'Vigente 30 días', 'Conteo de confirmaciones', 'Lleva la marca «Hecho con Invit»'] },
     { id: 'evento', name: 'Básico', price: 39900, tagline: 'Una invitación completa para tu celebración', max_guests: 100, days: 180, video_mb: 150, rsvp_panel: true, rsvp_export: false, custom_slug: true, brand: false,
-      features: ['Hasta 100 invitados con enlace propio', 'Video de hasta 150 MB y música', 'Sin marca de Canix', 'Lista completa de confirmaciones', 'Enlace personalizado', 'Vigente 6 meses'] },
+      features: ['Hasta 100 invitados con enlace propio', 'Video de hasta 150 MB y música', 'Sin marca de Invit', 'Lista completa de confirmaciones', 'Enlace personalizado', 'Vigente 6 meses'] },
     { id: 'pro', name: 'Premium', price: 69900, tagline: 'Para bodas y eventos grandes', max_guests: 400, days: 365, video_mb: 600, rsvp_panel: true, rsvp_export: true, custom_slug: true, brand: false,
-      features: ['Hasta 400 invitados con enlace propio', 'Video de hasta 600 MB y música', 'Sin marca de Canix', 'Lista de confirmaciones y exportación a Excel (CSV)', 'Enlace personalizado', 'Vigente 1 año'] },
+      features: ['Hasta 400 invitados con enlace propio', 'Video de hasta 600 MB y música', 'Sin marca de Invit', 'Lista de confirmaciones y exportación a Excel (CSV)', 'Enlace personalizado', 'Vigente 1 año'] },
   ],
   packs: [
     { id: 'evento-x3', name: 'Paquete 3 Básico', plan: 'evento', qty: 3, price: 99900, saving_pct: 17 },
@@ -54,6 +54,7 @@ function renderPlans(d) {
   const maxG = Math.max(...d.plans.map((p) => p.max_guests || 0), 1);
   const maxD = Math.max(...d.plans.map((p) => p.days || 0), 1);
   const durLabel = (n) => (!n ? 'sin límite' : n >= 360 ? '1 año' : n >= 150 ? Math.round(n / 30) + ' meses' : n + ' días');
+  const ia = Array.isArray(d.addons) ? d.addons.find((a) => a.id === 'invit-ia') : null;
   $('#plans').innerHTML = d.plans.map((p) => `
     <article class="plan rv${p.id === hot ? ' plan--hot' : ''}">
       ${p.id === hot ? '<span class="plan__badge">Más elegido</span>' : ''}
@@ -62,6 +63,7 @@ function renderPlans(d) {
       <p class="plan__price">${cop(p.price)}</p>
       <p class="plan__once">${Number(p.price) ? 'Pago único por invitación' : 'Sin tarjeta, sin cobros'}</p>
       <ul>${(p.features || []).slice(0, 5).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+      ${Number(p.price) && ia ? `<p class="plan__ia"><b>Extra opcional: Invit IA</b>${cop(ia.price)} por ${Number(ia.credits) || 1} ${(Number(ia.credits) || 1) === 1 ? 'video' : 'videos'} con voz y música. La IA anima tus fotos y narra tu video.</p>` : ''}
       <a class="btn ${p.id === hot ? 'btn--primary' : 'btn--ghost'}" href="/panel?registro=1&plan=${encodeURIComponent(p.id)}">${Number(p.price) ? 'Elegir ' + esc(p.name) : 'Empezar gratis'}</a>
     </article>`).join('');
 
@@ -80,17 +82,12 @@ function renderPlans(d) {
   $('#cmp').innerHTML = `<table><thead><tr><th scope="col"><span class="sr">Concepto</span></th>${d.plans.map((p) => `<th scope="col">${esc(p.name)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([l, f]) => `<tr><th scope="row" style="font-weight:400;text-align:left;color:var(--muted)">${l}</th>${d.plans.map((p) => `<td>${esc(f(p))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
-  const ia = Array.isArray(d.addons) ? d.addons.find((a) => a.id === 'invit-ia') : null;
-  if (ia) {
-    const n = Number(ia.credits) || 1;
-    $('#ia-line').innerHTML = `<b>${cop(ia.price)}</b> por ${n} ${n === 1 ? 'video' : 'videos'} con voz y música`;
-    $('#ia-box').hidden = false;
-  }
   $('#pay-note').hidden = !(d.payments && d.payments.wompi === true);
   observe();
 }
 
 function cardsFromApi(d) {
+  d = { ...d, categories: [...d.categories].sort((a, b) => /evento/i.test(b.name) - /evento/i.test(a.name)) };
   const names = Object.fromEntries(d.categories.map((c) => [c.id, c.name]));
   const order = d.categories.map((c) => c.id);
   const list = d.templates.filter((t) => names[t.category]).sort((x, y) => order.indexOf(x.category) - order.indexOf(y.category));
@@ -105,6 +102,8 @@ function cardsFromApi(d) {
   };
 }
 
+const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 async function renderTemplates() {
   let cats = CATS.slice(1), items = TEMPLATES;
   try {
@@ -114,15 +113,15 @@ async function renderTemplates() {
   const all = ['Todas', ...cats];
   $('#filters').innerHTML = all.map((c, i) => `<button type="button" class="chip" aria-pressed="${i === 0}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
   $('#tpls').innerHTML = items.map((t) => `
-    <li class="pcard" data-cat="${esc(t.cat)}">
+    <li class="pcard" data-cat="${esc(t.cat)}" data-q="${esc(norm(`${t.name} ${t.cat} ${t.desc}`))}">
       <div class="pcard__ph"><img src="/assets/demos/${esc(t.id)}-b.jpg" alt="" width="390" height="780" loading="lazy" decoding="async"><img class="b-s" src="/assets/demos/${esc(t.id)}-a.jpg" alt="" width="390" height="780" loading="lazy" decoding="async"></div>
       <p class="pcard__tag">${esc(t.cat)}${t.tierName && t.tier !== 'gratis' ? `<span class="pcard__tier">${esc(t.tierName)}</span>` : ''}</p>
       <h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
       <a class="btn btn--ghost" href="/demo-${esc(t.id)}/" target="_blank" rel="noopener">Abrir demo<span class="sr"> de ${esc(t.name)} (se abre en otra pestaña)</span></a>
     </li>`).join('');
-  document.querySelectorAll('#n-plantillas, #n-tpl').forEach((n) => { n.textContent = String(items.length); });
-  const rail = $('#tpls'), more = $('#tpl-more'), ctl = $('#car-ctl');
-  let cat = 'Todas', grid = false, timer = 0, hold = false;
+  
+  const rail = $('#tpls'), empty = $('#tpl-empty'), ctl = $('#car-ctl');
+  let cat = 'Todas', q = '', grid = false, timer = 0, hold = false;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const vis = () => [...rail.querySelectorAll('.pcard:not([hidden])')];
   const step = () => { const c = vis()[0]; return c ? c.getBoundingClientRect().width + parseFloat(getComputedStyle(rail).columnGap || 16) : 300; };
@@ -136,15 +135,14 @@ async function renderTemplates() {
   const play = () => { stop(); if (still || grid || hold) return; timer = setInterval(() => go(1), 4500); };
   const apply = () => {
     let n = 0;
-    rail.querySelectorAll('.pcard').forEach((c) => { const ok = cat === 'Todas' || c.dataset.cat === cat; c.hidden = !ok; if (ok) n++; });
-    $('#n-tpl').textContent = String(n);
+    rail.querySelectorAll('.pcard').forEach((c) => { const ok = (cat === 'Todas' || c.dataset.cat === cat) && (!q || c.dataset.q.includes(q)); c.hidden = !ok; if (ok) n++; });
+    grid = q !== '';
     rail.classList.toggle('is-grid', grid);
     ctl.hidden = grid;
-    more.hidden = n <= 3;
-    more.textContent = grid ? 'Volver al carrusel' : `Ver las ${n} en cuadrícula`;
+    empty.hidden = n > 0;
     rail.scrollLeft = 0; play();
   };
-  more.addEventListener('click', () => { grid = !grid; apply(); });
+  $('#tpl-q').addEventListener('input', (e) => { q = norm(e.target.value.trim()); apply(); });
   $('#car-prev').addEventListener('click', () => { go(-1); play(); });
   $('#car-next').addEventListener('click', () => { go(1); play(); });
   const sec = $('#plantillas');
@@ -214,23 +212,21 @@ function motion() {
 }
 
 // Contacto y redes: rellena aquí los enlaces reales; los vacíos no se muestran.
-const CONTACT = { whatsapp: '', instagram: '', facebook: '', tiktok: '', youtube: '' };
+const CONTACT = { whatsapp: '', instagram: '', facebook: '', tiktok: '' };
 const SOC = {
   whatsapp: ['WhatsApp', '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'],
   instagram: ['Instagram', '<rect width="20" height="20" x="2" y="2" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37Z"/><path d="M17.5 6.5h.01"/>'],
   facebook: ['Facebook', '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>'],
   tiktok: ['TikTok', '<path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>'],
-  youtube: ['YouTube', '<path d="M2.5 17a24.1 24.1 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.6 49.6 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.1 24.1 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.6 49.6 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/>'],
 };
 function contact() {
   const wa = CONTACT.whatsapp ? 'https://wa.me/' + CONTACT.whatsapp.replace(/\D/g, '') : '';
-  if (wa) ['#org-cta', '#faq-cta', '#foot-contact'].forEach((q) => { const a = $(q); if (a) a.href = wa; });
+  if (wa) ['#org-cta', '#faq-cta'].forEach((q) => { const a = $(q); if (a) a.href = wa; });
   const ul = $('#social'); if (!ul) return;
   ul.innerHTML = Object.keys(SOC).map((k) => {
-    const u = k === 'whatsapp' ? wa : CONTACT[k];
-    return /^https:\/\//.test(u || '') ? `<li><a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${SOC[k][0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOC[k][1]}</svg></a></li>` : '';
+    const u = k === 'whatsapp' ? wa : CONTACT[k], on = /^https:\/\//.test(u || '');
+    return `<li><a ${on ? `href="${esc(u)}" target="_blank" rel="noopener"` : 'role="link" aria-disabled="true"'} aria-label="${SOC[k][0]}${on ? '' : ' (próximamente)'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOC[k][1]}</svg></a></li>`;
   }).join('');
-  ul.hidden = !ul.children.length;
 }
 
 function init() {
@@ -261,12 +257,6 @@ function init() {
   new MutationObserver(inert).observe(menu, { attributes: true, attributeFilter: ['class'] });
   mq.addEventListener('change', inert); inert();
 
-  const scene = $('#scene'), pause = $('#pause');
-  pause.addEventListener('click', () => {
-    const p = pause.getAttribute('aria-pressed') !== 'true';
-    pause.setAttribute('aria-pressed', String(p)); scene.classList.toggle('is-paused', p);
-    pause.textContent = p ? 'Reanudar animación' : 'Pausar animación';
-  });
   $('#yr').textContent = new Date().getFullYear();
 
   renderTemplates();
@@ -296,9 +286,9 @@ init();
   const els = document.querySelectorAll('[data-count]'); if (!els.length) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const run = (el) => {
-    const to = +el.dataset.count; if (still || !to) { el.textContent = to; return; }
+    const to = +el.dataset.count, sx = el.dataset.suffix || ''; if (still || !to) { el.textContent = to + sx; return; }
     const t0 = performance.now(), d = 1200;
-    const f = (t) => { const p = Math.min(1, (t - t0) / d); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); };
+    const f = (t) => { const p = Math.min(1, (t - t0) / d); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))) + (p < 1 ? '' : sx); if (p < 1) requestAnimationFrame(f); };
     el.textContent = 0; requestAnimationFrame(f);
   };
   const io2 = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { run(e.target); io2.unobserve(e.target); } }), { threshold: .6 });

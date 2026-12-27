@@ -140,8 +140,10 @@ function entryView(initial) {
     const pw = pwField(isAdmin ? 'Contraseña de administrador' : 'Contraseña', mode === 'register' ? { auto: 'new-password', min: 8 } : {});
     const btn = h('button', { class: 'btn primary block', type: 'submit' }, mode === 'register' ? 'Crear mi cuenta' : 'Entrar');
     const forgot = h('p', { class: 'muted small-note', hidden: true });
+    const acc = h('input', { type: 'checkbox', id: 'acc' });
+    const terms = mode === 'register' && h('label', { class: 'terms' }, acc, h('span', {}, 'Acepto los ', h('a', { href: '/legal#terminos', target: '_blank', rel: 'noopener' }, 'términos'), ' y la ', h('a', { href: '/legal#privacidad', target: '_blank', rel: 'noopener' }, 'política de privacidad'), ' y autorizo el tratamiento de mis datos.'));
     const form = h('form', { novalidate: true }, mode === 'register' && h('label', { class: 'field' }, 'Nombre', name),
-      !isAdmin && h('label', { class: 'field' }, 'Correo', email), pw.el, err, btn);
+      !isAdmin && h('label', { class: 'field' }, 'Correo', email), pw.el, terms, err, btn);
     form.onsubmit = async e => {
       e.preventDefault(); err.textContent = '';
       const fail = (m, el) => { err.textContent = m; el.focus(); };
@@ -149,9 +151,10 @@ function entryView(initial) {
       if (!isAdmin && !/^\S+@\S+\.\S+$/.test(email.value.trim())) return fail('Escribe un correo válido', email);
       if (mode === 'register' && pw.input.value.length < 8) return fail('La contraseña debe tener al menos 8 caracteres', pw.input);
       if (!pw.input.value) return fail('Escribe tu contraseña', pw.input);
+      if (mode === 'register' && !acc.checked) return fail('Debes aceptar los términos y la política de privacidad', acc);
       btn.disabled = true;
       try {
-        if (mode === 'register') await api('/api/register', { method: 'POST', body: { name: name.value.trim(), email: email.value.trim(), password: pw.input.value } });
+        if (mode === 'register') await api('/api/register', { method: 'POST', body: { name: name.value.trim(), email: email.value.trim(), password: pw.input.value, accepted: true } });
         else await api('/api/login', { method: 'POST', body: isAdmin ? { password: pw.input.value } : { email: email.value.trim(), password: pw.input.value } });
         await start({ fresh: mode === 'register' });
       } catch (x) { err.textContent = x.message; (isAdmin ? pw.input : mode === 'register' ? email : pw.input).focus(); btn.disabled = false; }

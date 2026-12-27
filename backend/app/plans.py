@@ -14,7 +14,7 @@ PLANS = [
         "brand": False, "days": 180, "rsvp_panel": True, "rsvp_export": False, "custom_slug": True,
         "album": True, "album_max": 150, "notify": True, "event_video": True, "event_video_audio": False, "event_video_ia": False,
         "tagline": "Una invitación completa para tu celebración",
-        "features": ["Hasta 100 invitados con enlace propio", "Video de hasta 150 MB y música", "Sin marca de Canix",
+        "features": ["Hasta 100 invitados con enlace propio", "Video de hasta 150 MB y música", "Sin marca de Invit",
                      "Lista completa de confirmaciones", "Enlace personalizado", "Álbum con fotos de los invitados (hasta 150)", "Video resumen del evento", "Vigente 6 meses", "Invit IA disponible como extra aparte"],
     },
     {
@@ -22,7 +22,7 @@ PLANS = [
         "brand": False, "days": 365, "rsvp_panel": True, "rsvp_export": True, "custom_slug": True,
         "album": True, "album_max": 600, "notify": True, "event_video": True, "event_video_audio": True, "event_video_ia": False,
         "tagline": "Para bodas y eventos grandes",
-        "features": ["Hasta 400 invitados con enlace propio", "Video de hasta 600 MB y música", "Sin marca de Canix",
+        "features": ["Hasta 400 invitados con enlace propio", "Video de hasta 600 MB y música", "Sin marca de Invit",
                      "Lista de confirmaciones y exportación a Excel (CSV)", "Enlace personalizado", "Álbum con fotos de los invitados (hasta 600)", "Video resumen del evento con voz narrada y música", "Vigente 1 año", "Invit IA disponible como extra aparte"],
     },
 ]

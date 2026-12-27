@@ -261,3 +261,6 @@ dialog.small { width: min(100% - 24px, 420px); }
 .tier { position: absolute; top: 14px; right: 14px; font-style: normal; font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; color: #fff; }
 .tier-evento { background: var(--accent); }
 .tier-pro { background: var(--accent-2); }
+.terms{display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px;font-size:.88rem;line-height:1.4;color:var(--muted);cursor:pointer}
+.terms input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--primary,#1f3d36)}
+.terms a{color:inherit;text-underline-offset:3px}

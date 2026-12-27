@@ -72,7 +72,7 @@ def robots():
 
 @app.get("/sitemap.xml", response_class=Response)
 def sitemap():
-    urls = [f"{BASE_URL}/"] + [f"{BASE_URL}/{e['slug']}/" for e in store.all_events() if e.get("owner") == "system"]
+    urls = [f"{BASE_URL}/", f"{BASE_URL}/legal"] + [f"{BASE_URL}/{e['slug']}/" for e in store.all_events() if e.get("owner") == "system"]
     body = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
                     media_type="application/xml")
@@ -91,6 +91,18 @@ def root():
     if not landing.exists():
         return RedirectResponse("/panel", 302)
     return HTMLResponse(landing.read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/legal", response_class=HTMLResponse)
+def legal_page():
+    return HTMLResponse((WEB_DIR / "legal.html").read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/privacidad")
+@app.get("/terminos")
+@app.get("/cookies")
+def legal_alias(request: Request):
+    return RedirectResponse("/legal#" + request.url.path.strip("/"), 301)
 
 
 @app.get("/panel", response_class=HTMLResponse)
@@ -147,6 +159,8 @@ def _me(p: dict) -> dict:
 def register(request: Request, response: Response, body: dict = Body(...)):
     if not auth.rate_hit("register", auth.client_ip(request), 8, 3600):
         raise ApiError(429, "Demasiados registros desde esta conexión. Intenta más tarde.", "rate_limit")
+    if body.get("accepted") is not True:
+        raise ApiError(400, "Debes aceptar los términos y la política de privacidad.", "terms_required")
     u = users.create(body.get("name"), body.get("email"), body.get("password"))
     _set_session(response, auth.make_user_cookie(u))
     return _me({"role": "user", "uid": u["id"]})

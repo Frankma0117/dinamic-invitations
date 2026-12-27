@@ -75,7 +75,7 @@
         <a class="btn btn--ghost btn--lg" href="/demo-boda/" target="_blank" rel="noopener">Ver una demo</a>
       </div>
       <ul class="proof" aria-label="Lo que incluye">
-        <li><b id="n-plantillas">8</b> plantillas</li>
+        <li><b>Más de 50</b> plantillas</li>
         <li><b>12</b> secciones</li>
         <li><b>1</b> enlace por invitado</li>
       </ul>
@@ -104,7 +104,6 @@
           </div>
         </div>
       </div>
-      <button class="pause" id="pause" type="button" aria-pressed="false">Pausar animación</button>
     </div>
   </div>
 </section>
@@ -168,10 +167,14 @@
     <p class="eyebrow">Plantillas</p>
     <div class="showc__top">
       <h2 id="h-pl">Elige cómo quieres que te abran la invitación</h2>
-      <p class="showc__count"><b id="n-tpl">42</b>plantillas reales, listas para abrir</p>
+      <p class="showc__count"><b>Más de 50</b> plantillas reales, listas para abrir</p>
     </div>
     <p class="sec__lead">Se ven igual de bien en el celular que en el computador. Cada una trae colores, tipografía y textos, y la cambias a tu gusto desde el editor.</p>
     <div class="showc">
+      <div class="showc__search">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="tpl-q" placeholder="Busca una plantilla: boda, mamá, navidad…" aria-label="Buscar plantillas" autocomplete="off" maxlength="40">
+      </div>
       <div class="showc__bar">
         <div class="filters" role="group" aria-label="Filtrar plantillas por categoría" id="filters"></div>
         <div class="showc__ctl" id="car-ctl">
@@ -180,7 +183,7 @@
         </div>
       </div>
       <ul class="rail" id="tpls" aria-label="Plantillas"></ul>
-      <p class="showc__more"><button type="button" class="btn btn--ghost" id="tpl-more" hidden>Ver todas las plantillas</button></p>
+      <p class="showc__empty" id="tpl-empty" hidden>No encontramos plantillas con esa búsqueda. Prueba con otra palabra, como “boda”, “mamá” o “navidad”.</p>
     </div>
   </div>
 </section>
@@ -190,7 +193,7 @@
   <div class="wrap">
     <p class="eyebrow">Cómo funciona</p>
     <h2 id="h-co">De la idea al enlace en una tarde</h2>
-    <ol class="dia"><li class="dia__n rv"><span class="dia__t"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg><i>1</i></span><h3>Elige una plantilla</h3><p>Boda, quince, grado, baby shower… o empieza en blanco.</p><em class="dia__c">42 plantillas</em></li><li class="dia__n rv"><span class="dia__t"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg><i>2</i></span><h3>Personalízala</h3><p>Nombres, fecha, lugar, música y fotos, con vista previa en vivo.</p><em class="dia__c">Vista en vivo</em></li><li class="dia__n rv"><span class="dia__t"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><i>3</i></span><h3>Envía un enlace por invitado</h3><p>Cada persona abre su sobre con su nombre, por WhatsApp.</p><em class="dia__c">WhatsApp</em></li><li class="dia__n rv"><span class="dia__t"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><i>4</i></span><h3>Mira quién confirma</h3><p>Las respuestas llegan a tu panel; descárgalas en CSV.</p><em class="dia__c">Lista en CSV</em></li></ol>
+    <ol class="dia"><li class="dia__n rv"><span class="dia__t"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg><i>1</i></span><h3>Elige una plantilla</h3><p>Boda, quince, grado, baby shower… o empieza en blanco.</p><em class="dia__c">más de 50 plantillas</em></li><li class="dia__n rv"><span class="dia__t"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg><i>2</i></span><h3>Personalízala</h3><p>Nombres, fecha, lugar, música y fotos, con vista previa en vivo.</p><em class="dia__c">Vista en vivo</em></li><li class="dia__n rv"><span class="dia__t"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><i>3</i></span><h3>Envía un enlace por invitado</h3><p>Cada persona abre su sobre con su nombre, por WhatsApp.</p><em class="dia__c">WhatsApp</em></li><li class="dia__n rv"><span class="dia__t"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><i>4</i></span><h3>Mira quién confirma</h3><p>Las respuestas llegan a tu panel; descárgalas en CSV.</p><em class="dia__c">Lista en CSV</em></li></ol>
   </div>
 </section>
 
@@ -203,8 +206,7 @@
       <article class="fx__big fx__big--dark rv"><div class="fx__trio" aria-hidden="true"><img src="/assets/shots/sobre.jpg" alt="" loading="lazy"><img src="/assets/shots/telon.jpg" alt="" loading="lazy"><img src="/assets/shots/detalles.jpg" alt="" loading="lazy"></div><h3>Sobre, díptico o telón</h3><p>Tres aperturas animadas para que el primer segundo ya se sienta como una ocasión.</p></article>
       <article class="fx__big rv"><img class="fx__shot" src="/assets/shots/panel.jpg" alt="Panel con la lista de confirmaciones, cupos y descarga CSV" width="900" height="648" loading="lazy"><h3>Confirmación con panel y CSV</h3><p>Quién viene, con cuántos acompañantes y cuántos cupos le diste a cada uno.</p></article>
       <article class="fx__s rv"><span class="fx__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><h3>Video y música</h3><p>Sube tu video o pon la canción de la pareja.</p></article><article class="fx__s rv"><span class="fx__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span><h3>Vista previa en WhatsApp</h3><p>El enlace muestra el nombre del invitado antes de abrirlo.</p></article><article class="fx__s rv"><span class="fx__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg></span><h3>Cuenta regresiva</h3><p>Los días que faltan, en vivo.</p></article><article class="fx__s rv"><span class="fx__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><h3>Ubicación y mapa</h3><p>Un toque y abre la ruta.</p></article><article class="fx__s rv"><span class="fx__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><h3>Cupos por invitado</h3><p>Tú decides cuántas personas confirma cada enlace.</p></article><article class="fx__s rv"><span class="fx__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></span><h3>Agregar al calendario</h3><p>Se guarda en el celular con su recordatorio.</p></article>
-    </div>
-    <p class="fx__more rv">Y también: código de vestimenta, itinerario, galería de fotos, modo claro y oscuro, y cero apps que instalar.</p>
+    <article class="fx__s rv"><span class="fx__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></span><h3>Código de vestimenta</h3><p>Dile a tus invitados cómo vestir, con ejemplos.</p></article><article class="fx__s rv"><span class="fx__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg></span><h3>Itinerario</h3><p>La hora de cada momento, de la ceremonia al baile.</p></article><article class="fx__s rv"><span class="fx__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg></span><h3>Galería de fotos</h3><p>Tus fotos en grande, y un álbum donde suben las suyas.</p></article></div>
   </div>
 </section>
 
@@ -220,9 +222,9 @@
         <li>Un enlace por invitado, con su nombre</li><li>Confirman en un toque, tú los ves en el panel</li><li>Lista y cupos listos, con descarga CSV</li><li>Editas una vez y todos ven lo nuevo</li><li>Se abre en el navegador, sin instalar nada</li></ul></div>
     </div>
     <dl class="stats">
-      <div class="rv"><dd data-count="34">34</dd><dt>tarjetas de felicitación</dt></div>
-      <div class="rv"><dd data-count="12">12</dd><dt>secciones para tu invitación</dt></div>
-      <div class="rv"><dd data-count="3">3</dd><dt>aperturas animadas</dt></div>
+      <div class="rv"><dd data-count="50" data-suffix="+">50+</dd><dt>tarjetas de felicitación</dt></div>
+      <div class="rv"><dd data-count="15" data-suffix="+">15+</dd><dt>secciones para tu invitación</dt></div>
+      <div class="rv"><dd data-count="10" data-suffix="+">10+</dd><dt>aperturas animadas</dt></div>
       <div class="rv"><dd data-count="0">0</dd><dt>apps que instalar</dt></div>
     </dl>
   </div>
@@ -244,17 +246,9 @@
     </details>
     <aside class="org" aria-labelledby="h-org">
       <div><h3 id="h-org">¿Organizas eventos como empresa?</h3><p>Si haces bodas, grados o fiestas para tus clientes, te armamos un plan por volumen y precios especiales. Cuéntanos qué necesitas.</p></div>
-      <a class="btn btn--gold btn--lg" id="org-cta" href="https://cania.app" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg> Hablar con nosotros</a>
+      <a class="cbtn" id="org-cta" href="https://cania.app" target="_blank" rel="noopener"><span>Hablar con nosotros</span><span class="cbtn__a" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span></a>
     </aside>
     <div id="packs-box" hidden><div id="packs"></div></div>
-    <div class="ia-extra" id="ia-box" hidden>
-      <h3 class="sub">Extra: Invit IA</h3>
-      <div class="ia-extra__card">
-        <p class="ia-extra__t">La IA anima tus fotos y narra el video de tu evento.</p>
-        <p class="ia-extra__u" id="ia-line"></p>
-        <p class="note">Se compra aparte, por invitación, y no viene incluido en ningún plan. Requiere plan Básico o Premium.</p>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -265,7 +259,7 @@
       <span class="faqw__q"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
       <h2 id="h-fa">¿Te quedó alguna duda?</h2>
       <p>Aquí están las que más nos hacen. Si no ves la tuya, escríbenos y te respondemos.</p>
-      <a class="btn btn--gold" id="faq-cta" href="https://cania.app" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg> Escríbenos</a>
+      <a class="cbtn" id="faq-cta" href="https://cania.app" target="_blank" rel="noopener"><span>Escríbenos</span><span class="cbtn__a" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span></a>
     </aside>
     <div class="faq faq--grid" id="faq"><details class="faq__q"><summary><span class="faq__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span class="faq__t">¿Cuánto tiempo dura mi invitación en línea?</span><span class="faq__x" aria-hidden="true"></span></summary><div><p>Depende del plan: cada uno muestra sus días de vigencia en la tarjeta de precios. Durante ese tiempo el enlace funciona y recibes confirmaciones.</p></div></details><details class="faq__q"><summary><span class="faq__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></span><span class="faq__t">¿Mis invitados necesitan instalar una app?</span><span class="faq__x" aria-hidden="true"></span></summary><div><p>No. La invitación se abre en el navegador del celular, con el enlace que les mandes por WhatsApp, correo o donde prefieras.</p></div></details><details class="faq__q"><summary><span class="faq__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="faq__t">¿Cómo confirman su asistencia?</span><span class="faq__x" aria-hidden="true"></span></summary><div><p>Dentro de la misma invitación hay un botón de confirmar. Eligen si van y con cuántas personas (hasta el cupo que les diste) y la respuesta aparece en tu panel, que también puedes descargar en CSV.</p></div></details><details class="faq__q"><summary><span class="faq__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg></span><span class="faq__t">¿Qué pasa cuando vence mi invitación?</span><span class="faq__x" aria-hidden="true"></span></summary><div><p>El enlace deja de mostrarse a los invitados, pero tus datos y la lista de confirmaciones siguen en tu panel para que los descargues.</p></div></details><details class="faq__q"><summary><span class="faq__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span class="faq__t">¿Puedo subir mi propio video?</span><span class="faq__x" aria-hidden="true"></span></summary><div><p>Sí, en los planes que lo incluyen puedes subir tu video y hacer que salga del sobre al abrirlo. También puedes poner música. Revisa qué trae cada plan en la tabla de comparación.</p></div></details><details class="faq__q"><summary><span class="faq__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span><span class="faq__t">¿Cómo pago?</span><span class="faq__x" aria-hidden="true"></span></summary><div><p>Una sola vez por invitación, en pesos colombianos. Empiezas gratis y pagas solo cuando decides activar un plan superior.</p></div></details><details class="faq__q"><summary><span class="faq__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span><span class="faq__t">¿Hay reembolsos o soporte si algo sale mal?</span><span class="faq__x" aria-hidden="true"></span></summary><div><p>Si algo no funciona, escríbenos por WhatsApp desde cania.app y lo revisamos contigo. Los reembolsos se evalúan caso por caso.</p></div></details><details class="faq__q"><summary><span class="faq__i"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span><span class="faq__t">¿Qué pasa con los datos de mis invitados?</span><span class="faq__x" aria-hidden="true"></span></summary><div><p>Solo tú ves la lista y las respuestas. No vendemos ni compartimos esos datos; los usamos únicamente para que tu invitación funcione.</p></div></details></div>
   </div>
@@ -288,17 +282,28 @@
 </main>
 
 <footer class="foot">
-  <div class="wrap foot__in">
-    <div>
-      <a class="brand" href="/"><img src="/assets/invit-mark.svg" width="26" height="26" alt="" aria-hidden="true"><span>Invit</span></a>
-      <p class="foot__p">Invitaciones digitales con sobre animado y confirmación de asistencia. Hecho en Colombia.</p>
-      <ul class="social" id="social" aria-label="Redes sociales"></ul>
+  <div class="wrap">
+    <div class="foot__top2">
+      <p class="foot__lema2">Tu evento merece una invitación que se abre con emoción.</p>
+      <a class="cbtn cbtn--light" href="/panel?registro=1"><span>Crear mi invitación</span><span class="cbtn__a" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span></a>
     </div>
-    <nav aria-label="Producto"><h3>Producto</h3><a href="#plantillas">Plantillas</a><a href="#como">Cómo funciona</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas</a><a href="/panel">Entrar al panel</a></nav>
-    <nav aria-label="Ecosistema Cania"><h3>De la familia Cania</h3><a href="https://cania.app">cania.app</a><a href="https://canix.cania.app">Canix</a><a href="https://brindix.cania.app">Brindix</a><a href="https://aula.cania.app">Aula Interactiva</a></nav>
-    <nav aria-label="Contacto"><h3>Contacto</h3><a href="https://cania.app" target="_blank" rel="noopener" id="foot-contact">Escríbenos desde cania.app</a></nav>
+    <div class="foot__in2">
+      <div class="foot__brand">
+        <a class="brand" href="/"><img src="/assets/invit-mark.svg" width="28" height="28" alt="" aria-hidden="true"><span>Invit</span></a>
+        <p class="foot__p">Invitaciones digitales con sobre animado y confirmación de asistencia. Hecho en Colombia.</p>
+        <ul class="social" id="social" aria-label="Redes sociales"></ul>
+      </div>
+      <nav aria-label="Producto"><h3>Producto</h3><a href="#plantillas">Plantillas</a><a href="#como">Cómo funciona</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas</a><a href="/panel">Entrar al panel</a></nav>
+      <nav aria-label="Legal"><h3>Legal</h3><a href="/legal#privacidad">Política de privacidad</a><a href="/legal#datos">Tratamiento de datos</a><a href="/legal#terminos">Términos y condiciones</a><a href="/legal#cookies">Cookies</a><a href="/legal#derechos">Tus derechos y PQR</a></nav>
+      <a class="foot__cania" href="https://cania.app" target="_blank" rel="noopener">
+        <span class="foot__cania-k">Una creación de</span>
+        <b>Cania</b>
+        <span class="foot__cania-s">Conoce más en cania.app</span>
+        <span class="cbtn__a" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></span>
+      </a>
+    </div>
+    <p class="foot__c2"><span>© <span id="yr">2026</span> Invit. Todos los derechos reservados.</span> <span>Hecho en Colombia</span></p>
   </div>
-  <p class="wrap foot__c">© <span id="yr">2026</span> Invit · <span class="foot__line"><span class="foot__fam">De la familia Cania</span> · <a href="https://cania.app">cania.app</a></span></p>
 </footer>
 </body>
 </html>

@@ -24,7 +24,7 @@ def client() -> TestClient:
 
 def register(c: TestClient, name="Ana Pérez"):
     email = f"u{next(_n)}@example.com"
-    r = c.post("/api/register", json={"name": name, "email": email, "password": "secreto123"})
+    r = c.post("/api/register", json={"name": name, "email": email, "password": "secreto123", "accepted": True})
     assert r.status_code == 200, r.text
     return email, r.json()
 
@@ -68,13 +68,13 @@ def test_register_login_me():
     c = client()
     email, me = register(c)
     assert me["role"] == "user" and me["email"] == email and me["wallet"] == {"evento": 0, "pro": 0}
-    assert c.post("/api/register", json={"name": "X Y", "email": email.upper(), "password": "secreto123"}).status_code == 409
-    assert c.post("/api/register", json={"name": "X Y", "email": "bad", "password": "secreto123"}).status_code == 400
+    assert c.post("/api/register", json={"name": "X Y", "email": email.upper(), "password": "secreto123", "accepted": True}).status_code == 409
+    assert c.post("/api/register", json={"name": "X Y", "email": "bad", "password": "secreto123", "accepted": True}).status_code == 400
     assert c.post("/api/register", json={"name": "X Y", "email": "a@b.co", "password": "corta"}).status_code == 400
     c2 = client()
     assert c2.get("/api/me").status_code == 401
     assert c2.post("/api/login", json={"email": email, "password": "mala"}).status_code == 401
-    assert c2.post("/api/login", json={"email": email, "password": "secreto123"}).status_code == 200
+    assert c2.post("/api/login", json={"email": email, "password": "secreto123", "accepted": True}).status_code == 200
     assert c2.get("/api/me").json()["email"] == email
     # changing the password signs out the other sessions
     assert c2.post("/api/password", json={"current": "secreto123", "new": "otraclave99"}).status_code == 200
@@ -87,7 +87,7 @@ def test_register_login_me():
 
 def test_register_rate_limit():
     c = client()
-    codes = [c.post("/api/register", json={"name": "Ana", "email": f"r{next(_n)}@example.com", "password": "secreto123"}).status_code
+    codes = [c.post("/api/register", json={"name": "Ana", "email": f"r{next(_n)}@example.com", "password": "secreto123", "accepted": True}).status_code
              for _ in range(10)]
     assert codes[:8] == [200] * 8 and codes[8] == 429
 
