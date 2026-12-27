@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "¡Feliz año nuevo!",
+    "description": "Toca para abrir tu tarjeta.",
+    "image": "/assets/fotos/brindis.jpg"
+  },
+  "guests": [
+    {
+      "slug": "invitado-uno",
+      "name": "Invitado Uno",
+      "greeting": "Hola",
+      "message": "",
+      "image": "",
+      "seats": 2
+    }
+  ],
+  "event": {
+    "tz": "-05:00",
+    "endTime": "",
+    "name": "",
+    "date": "",
+    "time": "",
+    "venue": "Salón principal",
+    "address": "Calle 100 # 15-20, Bogotá"
+  },
+  "opening": {
+    "style": "envelope",
+    "seal": {
+      "type": "icon",
+      "icon": "balloon",
+      "text": ""
+    },
+    "confetti": true,
+    "hint": "Toca para abrir"
+  },
+  "theme": {
+    "preset": "gala",
+    "primary": "#d9b25f",
+    "secondary": "#f5e6b8",
+    "bg": "#14101f",
+    "fontTitle": "Italiana",
+    "particles": "confetti"
+  },
+  "sections": {
+    "header": {
+      "enabled": true,
+      "greeting": "Hola",
+      "title": "¡Feliz año nuevo!",
+      "names": "",
+      "pretitle": "",
+      "guestPosition": "after"
+    },
+    "message": {
+      "enabled": true,
+      "text": "Brindemos por lo vivido, por lo que viene y por quienes nos acompañan en el camino."
+    },
+    "media": {
+      "enabled": true,
+      "kind": "image",
+      "image": {
+        "src": "/assets/fotos/brindis.jpg",
+        "alt": "Brindis",
+        "effect": "kenburns"
+      },
+      "video": {
+        "src": "",
+        "url": "",
+        "poster": "",
+        "play": "muted",
+        "intro": false
+      }
+    },
+    "closing": {
+      "enabled": true,
+      "text": "",
+      "signature": "¡Salud!"
+    },
+    "rsvp": {
+      "enabled": false,
+      "phone": "",
+      "twoButtons": true
+    },
+    "calendar": {
+      "enabled": false
+    },
+    "countdown": {
+      "enabled": true
+    },
+    "gallery": {
+      "enabled": false
+    },
+    "itinerary": {
+      "enabled": false
+    },
+    "dresscode": {
+      "enabled": false
+    },
+    "location": {
+      "enabled": false,
+      "title": "Ubicación",
+      "buttonText": "Cómo llegar",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
+      "embed": true
+    }
+  }
+}

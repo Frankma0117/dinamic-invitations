@@ -10,6 +10,7 @@ export const SEAL_ICONS = {
   flower: { label: 'Flor', svg: '<g transform="translate(50 50)"><circle r="12" cy="-20"/><circle r="12" cy="20"/><circle r="12" cx="-20"/><circle r="12" cx="20"/><circle r="12" cx="-14" cy="-14"/><circle r="12" cx="14" cy="14"/><circle r="12" cx="14" cy="-14"/><circle r="12" cx="-14" cy="14"/><circle r="10" style="fill:var(--seal)"/></g>' },
   crown: { label: 'Corona', svg: '<path d="M16 72l-4-42 22 18 16-28 16 28 22-18-4 42z"/><rect x="16" y="76" width="68" height="8" rx="3"/>' },
   balloon: { label: 'Globo', svg: '<ellipse cx="50" cy="40" rx="22" ry="26"/><path d="M46 66h8l-4 6z"/><path d="M50 72c-6 8 6 12 0 22" style="fill:none;stroke:currentColor;stroke-width:3"/>' },
+  tree: { label: 'Árbol de Navidad', svg: '<path d="M50 10l20 26H58l16 22H60l18 24H22l18-24H26l16-22H30z"/><rect x="45" y="76" width="10" height="12" rx="2"/>' },
   dove: { label: 'Paloma', svg: '<path d="M18 58c10-2 20-10 26-22 2 10 0 18-6 24 14-2 26-10 34-22 2 14-6 28-22 34-8 3-18 3-24 0l-10 8 2-12c-2-2-1-8 0-10z"/><circle cx="72" cy="40" r="2" style="fill:var(--seal)"/>' },
 };
 

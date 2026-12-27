@@ -764,7 +764,7 @@ function albumCard() {
   return card({ icon: svg('<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>'), title: 'Álbum del evento', sub: 'Tus invitados suben fotos y todos las ven' },
     sw,
     locked
-      ? h('p', { class: 'hint' }, 'Disponible desde el plan Evento. ', h('a', { href: '/panel?planes=1' }, 'Ver planes'))
+      ? h('p', { class: 'hint' }, 'Disponible desde el plan Básico. ', h('a', { href: '/panel?planes=1' }, 'Ver planes'))
       : hint(`Al final de la invitación aparece un álbum donde cada invitado sube sus fotos.${ev.limits?.album_max ? ` Caben hasta ${ev.limits.album_max} fotos.` : ''} Las descargas y el borrado se hacen desde "Álbum" en tu panel.`),
     on && retosEditor());
 }
@@ -792,7 +792,7 @@ function notifyCard() {
   return card({ icon: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'), title: 'Avisos por WhatsApp', sub: 'Te recordamos quién no ha confirmado' },
     sw,
     locked
-      ? h('p', { class: 'hint' }, 'Disponible desde el plan Evento. ', h('a', { href: '/panel?planes=1' }, 'Ver planes'))
+      ? h('p', { class: 'hint' }, 'Disponible desde el plan Básico. ', h('a', { href: '/panel?planes=1' }, 'Ver planes'))
       : [
         h('label', { class: 'field' }, h('span', null, 'Tu WhatsApp (con indicativo del país)'), phoneIn),
         hint('Canix te escribirá al WhatsApp que indiques 7 y 2 días antes del evento si faltan confirmaciones. Puedes apagarlo cuando quieras.'),
@@ -928,7 +928,7 @@ function vidAudioOptions() {
     h('input', { type: 'checkbox', checked: ok && vid[key], disabled: !ok || null, onchange: e => { vid[key] = e.target.checked; } }), h('i'), label);
   return h('div', { class: 'vid-opts' }, sw('voice', 'Con voz narrada'), sw('music', 'Con música'),
     ok ? h('p', { class: 'hint' }, 'La voz lee la fecha y el lugar de tu invitación; el video dura un poco más. Hasta 2 videos con audio por día.')
-      : h('p', { class: 'hint' }, 'Disponible en Pro. ', h('a', { href: '/panel?planes=1' }, 'Ver planes')));
+      : h('p', { class: 'hint' }, 'Disponible en Premium. ', h('a', { href: '/panel?planes=1' }, 'Ver planes')));
 }
 
 function vidDraw() {
@@ -977,7 +977,7 @@ function videoCard() {
   vid.box = h('div', { class: 'vid-box' });
   const icon = svg('<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>');
   if (locked) {
-    vid.box.append(h('p', { class: 'hint' }, 'Disponible desde el plan Evento. ', h('a', { href: '/panel?planes=1' }, 'Mejorar plan')));
+    vid.box.append(h('p', { class: 'hint' }, 'Disponible desde el plan Básico. ', h('a', { href: '/panel?planes=1' }, 'Mejorar plan')));
   } else {
     vid.data = null; vid.error = '';
     vid.box.append(h('p', { class: 'hint' }, 'Cargando…'));

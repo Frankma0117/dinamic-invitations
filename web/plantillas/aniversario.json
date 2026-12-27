@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "Feliz aniversario",
+    "description": "Toca para abrir tu tarjeta.",
+    "image": "/assets/fotos/confeti.jpg"
+  },
+  "guests": [
+    {
+      "slug": "invitado-uno",
+      "name": "Invitado Uno",
+      "greeting": "Hola",
+      "message": "",
+      "image": "",
+      "seats": 2
+    }
+  ],
+  "event": {
+    "tz": "-05:00",
+    "endTime": "",
+    "name": "",
+    "date": "",
+    "time": "",
+    "venue": "Salón principal",
+    "address": "Calle 100 # 15-20, Bogotá"
+  },
+  "opening": {
+    "style": "envelope",
+    "seal": {
+      "type": "icon",
+      "icon": "heart",
+      "text": ""
+    },
+    "confetti": false,
+    "hint": "Toca para abrir"
+  },
+  "theme": {
+    "preset": "romantico",
+    "primary": "#b83b5e",
+    "secondary": "#e8a0b4",
+    "bg": "#fdf0f2",
+    "fontTitle": "Great Vibes",
+    "particles": "petals"
+  },
+  "sections": {
+    "header": {
+      "enabled": true,
+      "greeting": "Hola",
+      "title": "Feliz aniversario",
+      "names": "",
+      "pretitle": "",
+      "guestPosition": "after"
+    },
+    "message": {
+      "enabled": true,
+      "text": "Cada año a tu lado es mi regalo favorito. Gracias por elegirme todos los días."
+    },
+    "media": {
+      "enabled": false,
+      "kind": "image",
+      "image": {
+        "src": "/assets/fotos/mesa.jpg",
+        "alt": "Mesa decorada",
+        "effect": "kenburns"
+      },
+      "video": {
+        "src": "",
+        "url": "",
+        "poster": "",
+        "play": "muted",
+        "intro": false
+      }
+    },
+    "closing": {
+      "enabled": true,
+      "text": "",
+      "signature": "Te amo"
+    },
+    "rsvp": {
+      "enabled": false,
+      "phone": "",
+      "twoButtons": true
+    },
+    "calendar": {
+      "enabled": false
+    },
+    "countdown": {
+      "enabled": false
+    },
+    "gallery": {
+      "enabled": false
+    },
+    "itinerary": {
+      "enabled": false
+    },
+    "dresscode": {
+      "enabled": false
+    },
+    "location": {
+      "enabled": false,
+      "title": "Ubicación",
+      "buttonText": "Cómo llegar",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
+      "embed": true
+    }
+  }
+}

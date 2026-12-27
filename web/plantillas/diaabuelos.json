@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "Feliz día, abuelos",
+    "description": "Toca para abrir tu tarjeta.",
+    "image": "/assets/fotos/confeti.jpg"
+  },
+  "guests": [
+    {
+      "slug": "invitado-uno",
+      "name": "Invitado Uno",
+      "greeting": "Hola",
+      "message": "",
+      "image": "",
+      "seats": 2
+    }
+  ],
+  "event": {
+    "tz": "-05:00",
+    "endTime": "",
+    "name": "",
+    "date": "",
+    "time": "",
+    "venue": "Salón principal",
+    "address": "Calle 100 # 15-20, Bogotá"
+  },
+  "opening": {
+    "style": "envelope",
+    "seal": {
+      "type": "icon",
+      "icon": "heart",
+      "text": ""
+    },
+    "confetti": false,
+    "hint": "Toca para abrir"
+  },
+  "theme": {
+    "preset": "crema",
+    "primary": "#8a6a3c",
+    "secondary": "#c9a66b",
+    "bg": "#fbf5ea",
+    "fontTitle": "Lora",
+    "particles": "none"
+  },
+  "sections": {
+    "header": {
+      "enabled": true,
+      "greeting": "Hola",
+      "title": "Feliz día, abuelos",
+      "names": "",
+      "pretitle": "",
+      "guestPosition": "after"
+    },
+    "message": {
+      "enabled": true,
+      "text": "Su cariño es el hogar al que siempre quiero volver. Gracias por tantas historias."
+    },
+    "media": {
+      "enabled": false,
+      "kind": "image",
+      "image": {
+        "src": "/assets/fotos/mesa.jpg",
+        "alt": "Mesa decorada",
+        "effect": "kenburns"
+      },
+      "video": {
+        "src": "",
+        "url": "",
+        "poster": "",
+        "play": "muted",
+        "intro": false
+      }
+    },
+    "closing": {
+      "enabled": true,
+      "text": "",
+      "signature": "Sus nietos"
+    },
+    "rsvp": {
+      "enabled": false,
+      "phone": "",
+      "twoButtons": true
+    },
+    "calendar": {
+      "enabled": false
+    },
+    "countdown": {
+      "enabled": false
+    },
+    "gallery": {
+      "enabled": false
+    },
+    "itinerary": {
+      "enabled": false
+    },
+    "dresscode": {
+      "enabled": false
+    },
+    "location": {
+      "enabled": false,
+      "title": "Ubicación",
+      "buttonText": "Cómo llegar",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
+      "embed": true
+    }
+  }
+}

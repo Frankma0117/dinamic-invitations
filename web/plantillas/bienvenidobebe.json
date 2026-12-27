@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "¡Bienvenido, pequeño!",
+    "description": "Toca para abrir tu tarjeta.",
+    "image": "/assets/fotos/globos.jpg"
+  },
+  "guests": [
+    {
+      "slug": "invitado-uno",
+      "name": "Invitado Uno",
+      "greeting": "Hola",
+      "message": "",
+      "image": "",
+      "seats": 2
+    }
+  ],
+  "event": {
+    "tz": "-05:00",
+    "endTime": "",
+    "name": "",
+    "date": "",
+    "time": "",
+    "venue": "Salón principal",
+    "address": "Calle 100 # 15-20, Bogotá"
+  },
+  "opening": {
+    "style": "envelope",
+    "seal": {
+      "type": "icon",
+      "icon": "balloon",
+      "text": ""
+    },
+    "confetti": false,
+    "hint": "Toca para abrir"
+  },
+  "theme": {
+    "preset": "botanico",
+    "primary": "#5b9aa0",
+    "secondary": "#c9e4de",
+    "bg": "#f2fafa",
+    "fontTitle": "Quicksand",
+    "particles": "sparkles"
+  },
+  "sections": {
+    "header": {
+      "enabled": true,
+      "greeting": "Hola",
+      "title": "¡Bienvenido, pequeño!",
+      "names": "",
+      "pretitle": "",
+      "guestPosition": "after"
+    },
+    "message": {
+      "enabled": true,
+      "text": "Llegaste para llenar de ternura cada rincón de casa. Bienvenido al mundo."
+    },
+    "media": {
+      "enabled": true,
+      "kind": "image",
+      "image": {
+        "src": "/assets/fotos/globos.jpg",
+        "alt": "Globos",
+        "effect": "kenburns"
+      },
+      "video": {
+        "src": "",
+        "url": "",
+        "poster": "",
+        "play": "muted",
+        "intro": false
+      }
+    },
+    "closing": {
+      "enabled": true,
+      "text": "",
+      "signature": "Mamá y papá"
+    },
+    "rsvp": {
+      "enabled": false,
+      "phone": "",
+      "twoButtons": true
+    },
+    "calendar": {
+      "enabled": false
+    },
+    "countdown": {
+      "enabled": false
+    },
+    "gallery": {
+      "enabled": false
+    },
+    "itinerary": {
+      "enabled": false
+    },
+    "dresscode": {
+      "enabled": false
+    },
+    "location": {
+      "enabled": false,
+      "title": "Ubicación",
+      "buttonText": "Cómo llegar",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
+      "embed": true
+    }
+  }
+}

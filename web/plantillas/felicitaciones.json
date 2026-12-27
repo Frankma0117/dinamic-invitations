@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "¡Felicitaciones!",
+    "description": "Toca para abrir tu tarjeta.",
+    "image": "/assets/fotos/confeti.jpg"
+  },
+  "guests": [
+    {
+      "slug": "invitado-uno",
+      "name": "Invitado Uno",
+      "greeting": "Hola",
+      "message": "",
+      "image": "",
+      "seats": 2
+    }
+  ],
+  "event": {
+    "tz": "-05:00",
+    "endTime": "",
+    "name": "",
+    "date": "",
+    "time": "",
+    "venue": "Salón principal",
+    "address": "Calle 100 # 15-20, Bogotá"
+  },
+  "opening": {
+    "style": "envelope",
+    "seal": {
+      "type": "icon",
+      "icon": "star",
+      "text": ""
+    },
+    "confetti": true,
+    "hint": "Toca para abrir"
+  },
+  "theme": {
+    "preset": "moderno",
+    "primary": "#2e8b57",
+    "secondary": "#9bd3b0",
+    "bg": "#f2fbf5",
+    "fontTitle": "Outfit",
+    "particles": "confetti"
+  },
+  "sections": {
+    "header": {
+      "enabled": true,
+      "greeting": "Hola",
+      "title": "¡Felicitaciones!",
+      "names": "",
+      "pretitle": "",
+      "guestPosition": "after"
+    },
+    "message": {
+      "enabled": true,
+      "text": "Tu esfuerzo dio frutos y estamos muy orgullosos. ¡Esto apenas comienza!"
+    },
+    "media": {
+      "enabled": true,
+      "kind": "image",
+      "image": {
+        "src": "/assets/fotos/confeti.jpg",
+        "alt": "Confeti",
+        "effect": "kenburns"
+      },
+      "video": {
+        "src": "",
+        "url": "",
+        "poster": "",
+        "play": "muted",
+        "intro": false
+      }
+    },
+    "closing": {
+      "enabled": true,
+      "text": "",
+      "signature": "Tu equipo"
+    },
+    "rsvp": {
+      "enabled": false,
+      "phone": "",
+      "twoButtons": true
+    },
+    "calendar": {
+      "enabled": false
+    },
+    "countdown": {
+      "enabled": false
+    },
+    "gallery": {
+      "enabled": false
+    },
+    "itinerary": {
+      "enabled": false
+    },
+    "dresscode": {
+      "enabled": false
+    },
+    "location": {
+      "enabled": false,
+      "title": "Ubicación",
+      "buttonText": "Cómo llegar",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parque+Simon+Bolivar+Bogota",
+      "embed": true
+    }
+  }
+}

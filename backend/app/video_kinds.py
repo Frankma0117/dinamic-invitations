@@ -122,6 +122,8 @@ KIND_OF_TEMPLATE = {
     "boda": "boda", "quince": "quince", "cumpleanos": "cumpleanos", "babyshower": "babyshower",
     "grado": "graduacion", "prom": "graduacion", "corporativo": "corporativo", "blanco": "default",
 }
+from .cards import CARDS as _CARDS  # noqa: E402  (greeting cards use the default structure)
+KIND_OF_TEMPLATE.update({c[0]: "default" for c in _CARDS})
 
 
 def kind_key(template: str | None) -> str:

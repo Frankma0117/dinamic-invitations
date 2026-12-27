@@ -51,7 +51,7 @@ def test_plan_flag():
 def test_free_plan_blocked(svc):
     c, ev = make("gratis")
     r = c.post(f"/api/events/{ev['id']}/video")
-    assert r.status_code == 403 and r.json()["code"] == "plan" and "plan Evento" in r.json()["detail"]
+    assert r.status_code == 403 and r.json()["code"] == "plan" and "plan Básico" in r.json()["detail"]
     assert c.get(f"/api/events/{ev['id']}/video").status_code == 403
     assert svc.calls == []
 
@@ -192,7 +192,7 @@ def test_audio_plan_flag():
 def test_audio_needs_pro(svc, fal):
     c, ev = make("evento")
     r = c.post(f"/api/events/{ev['id']}/video", json={"voice": True})
-    assert r.status_code == 403 and r.json()["code"] == "plan" and "plan Pro" in r.json()["detail"]
+    assert r.status_code == 403 and r.json()["code"] == "plan" and "plan Premium" in r.json()["detail"]
     assert svc.calls == []
     assert c.post(f"/api/events/{ev['id']}/video", json={"voice": False, "music": False}).status_code == 200   # no audio: allowed
     body = svc.calls[0][2]

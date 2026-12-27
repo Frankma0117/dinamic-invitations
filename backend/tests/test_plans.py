@@ -294,3 +294,35 @@ def test_demos_and_public_seo():
     assert c.get("/", follow_redirects=False).status_code in (200, 302)
     assert store._free_slug("demo-x") == "mi-demo-x"                           # users can't take demo-* slugs
     assert not [e for e in admin_client().get("/api/events").json() if e["slug"].startswith("demo-")]
+
+
+def _tmpl(c, key):
+    return next(t for t in c.get("/api/templates").json()["templates"] if t["id"] == key)
+
+
+def test_templates_grouped_with_levels():
+    c = client(); register(c)
+    d = c.get("/api/templates").json()
+    ids = {t["id"] for t in d["templates"]}
+    assert {"navidad", "aniversario", "boda"} <= ids and len(d["categories"]) >= 5
+    assert _tmpl(c, "navidad")["tier"] == "gratis" and _tmpl(c, "brindis")["tier"] == "pro"
+
+
+def test_paid_card_needs_credit_then_applies_plan():
+    c = client(); email, _ = register(c)
+    r = c.post("/api/events", json={"title": "Brindis", "template": "brindis"})
+    assert r.status_code == 402 and r.json()["code"] == "no_credit"
+    users.add_credits(users.by_email(email)["id"], "pro", 1)
+    r = c.post("/api/events", json={"title": "Brindis", "template": "brindis"})
+    assert r.status_code == 200, r.text
+
+
+def test_only_admin_edits_catalog():
+    c = client(); register(c)
+    assert c.put("/api/admin/catalog", json={}).status_code in (401, 403)
+    a = admin_client()
+    r = a.put("/api/admin/catalog", json={"templates": {"navidad": {"tier": "evento"}, "reyes": {"enabled": False}}})
+    assert r.status_code == 200
+    assert _tmpl(a, "navidad")["tier"] == "evento"
+    assert all(t["id"] != "reyes" for t in a.get("/api/templates").json()["templates"])
+    a.put("/api/admin/catalog", json={"templates": {"navidad": {"tier": "gratis"}, "reyes": {"enabled": True}}})

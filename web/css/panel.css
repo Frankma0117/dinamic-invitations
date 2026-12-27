@@ -254,3 +254,10 @@ dialog.small { width: min(100% - 24px, 420px); }
 .album-retos li { display: flex; justify-content: space-between; gap: 10px; }
 .album-retos li span { min-width: 0; overflow-wrap: anywhere; }
 .album-retos li b { flex: none; font-weight: 600; color: var(--muted); }
+
+.tpl-group { display: grid; gap: 8px; margin-top: 10px; }
+.tpl-group h3 { margin: 0; font-size: 1rem; }
+.tpl { position: relative; }
+.tier { position: absolute; top: 14px; right: 14px; font-style: normal; font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; color: #fff; }
+.tier-evento { background: var(--accent); }
+.tier-pro { background: var(--accent-2); }

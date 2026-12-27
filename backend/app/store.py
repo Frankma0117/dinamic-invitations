@@ -10,13 +10,13 @@ import threading
 import time
 import unicodedata
 
-from . import plans, rsvp
+from . import cards, plans, rsvp
 from .settings import EVENTS_DIR, MEDIA_DIR, RESERVED, WEB_DIR
 
 _lock = threading.Lock()
 TEMPLATES_DIR = WEB_DIR / "plantillas"
 
-TEMPLATES = [
+BASE_TEMPLATES = [
     ("grado", "Fiesta de grado", "Azul noche y dorado, con birretes y destellos."),
     ("prom", "Prom botánico con video", "Crema y verde eucalipto; el video sale del sobre."),
     ("boda", "Boda elegante", "Papel crema, letra serif y corazón dibujado a mano."),
@@ -26,6 +26,7 @@ TEMPLATES = [
     ("corporativo", "Evento corporativo", "Moderno minimalista, blanco y negro."),
     ("blanco", "En blanco", "Empieza desde cero con el tema crema."),
 ]
+TEMPLATES = BASE_TEMPLATES + [(c[0], c[1], f"Tarjeta: {c[1].lower()}.") for c in cards.CARDS]
 
 
 def slugify(text: str, fallback: str = "invitacion") -> str:

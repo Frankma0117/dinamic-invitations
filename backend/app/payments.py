@@ -74,7 +74,7 @@ def create_order(user: dict, item: str, event_id: str | None) -> dict:
         if info["kind"] == "pack" or not ev or store.owner_of(ev) != user["id"]:
             raise ApiError(404, "No existe esa invitación", "not_found")
         if info["kind"] == "addon" and not store.plan_of(ev).get("event_video"):
-            raise ApiError(403, "Invit IA está disponible para invitaciones con plan Evento o Pro.", "plan")
+            raise ApiError(403, "Invit IA está disponible para invitaciones con plan Básico o Premium.", "plan")
     o = {"id": secrets.token_hex(8), "user": user["id"], "item": item, "event_id": event_id or "",
          "amount": info["price"], "currency": CURRENCY, "status": "pending",
          "provider": "wompi" if wompi_enabled() else "manual", "reference": "", "created_at": time.time(), "paid_at": None}

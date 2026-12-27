@@ -19,7 +19,7 @@ from starlette.background import BackgroundTask
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import album, auth, media, ogimage, pages, payments, plans, reminders, rsvp, store, users, video_kinds, videos
+from . import album, auth, catalog, media, ogimage, pages, payments, plans, reminders, rsvp, store, users, video_kinds, videos
 from .errors import ApiError
 from .settings import ALBUM_DIR, BASE_URL, CHUNK_MAX, MEDIA_DIR, PAY_WHATSAPP, RESERVED, WEB_DIR
 
@@ -318,10 +318,35 @@ def admin_order_paid(order_id: str):
 @app.get("/api/templates")
 def templates(p: dict = User):
     out = []
-    for key, label, desc in store.TEMPLATES:
-        c = store.template_config(key)
-        out.append({"id": key, "label": label, "description": desc, "theme": (c.get("theme") or {}).get("preset", "crema")})
-    return out
+    for e in catalog.entries():
+        c = store.template_config(e["id"])
+        out.append({**e, "theme": (c.get("theme") or {}).get("preset", "crema"), "tier_name": plans.get(e["tier"])["name"]})
+    return {"categories": catalog.categories(), "templates": out}
+
+
+@app.get("/api/admin/catalog", dependencies=admin)
+def admin_catalog():
+    return {"categories": catalog.categories(), "templates": catalog.entries(include_hidden=True),
+            "tiers": [{"id": x["id"], "name": x["name"]} for x in plans.PLANS]}
+
+
+@app.put("/api/admin/catalog", dependencies=admin)
+def admin_catalog_save(body: dict = Body(...)):
+    try:
+        catalog.update(body)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return admin_catalog()
+
+
+def _template_plan(p: dict, template: str) -> str | None:
+    """Level a user must pay for to use this template (None when free or the caller is the admin)."""
+    if p["role"] != "user":
+        return None
+    if not catalog.is_enabled(template):
+        raise HTTPException(400, "Esa tarjeta no está disponible")
+    tier = catalog.tier_of(template)
+    return tier if tier != "gratis" else None
 
 
 def _event(event_id: str, p: dict) -> dict:
@@ -354,9 +379,17 @@ def list_events(p: dict = User):
 
 @app.post("/api/events")
 def create_event(p: dict = User, body: dict = Body(...)):
-    _check_free_slots(p)
-    ev = store.create(str(body.get("title", "")), str(body.get("template", "blanco")), p["uid"])
-    return store.summary(ev)
+    template = str(body.get("template", "blanco"))
+    tier = _template_plan(p, template)
+    if tier:
+        if users.get(p["uid"]) and not users.consume_credit(p["uid"], tier):
+            raise ApiError(402, f"Esta tarjeta es del nivel {plans.get(tier)['name']}. No tienes créditos de ese nivel.", "no_credit")
+    else:
+        _check_free_slots(p)
+    ev = store.create(str(body.get("title", "")), template, p["uid"])
+    if tier:
+        ev = store.apply_plan(ev["id"], tier)
+    return {**store.summary(ev), "wallet": users.public(users.get(p["uid"]))["wallet"]} if tier else store.summary(ev)
 
 
 @app.get("/api/events/{event_id}")
@@ -395,7 +428,9 @@ def save_event(event_id: str, p: dict = User, body: dict = Body(...)):
 
 @app.post("/api/events/{event_id}/duplicate")
 def duplicate_event(event_id: str, p: dict = User):
-    _event(event_id, p)
+    ev = _event(event_id, p)
+    if _template_plan(p, ev.get("template", "")):
+        raise ApiError(402, "Para usar esta tarjeta crea una nueva desde el catálogo.", "plan")
     _check_free_slots(p)
     return store.summary(store.duplicate(event_id, p["uid"]))
 
@@ -485,7 +520,7 @@ def event_rsvp(event_id: str, p: dict = User):
 async def event_notify_test(event_id: str, p: dict = User):
     ev = _event(event_id, p)
     if p["role"] != "admin" and not store.plan_of(ev).get("notify"):
-        raise ApiError(403, "Los avisos por WhatsApp están disponibles desde el plan Evento.", "plan")
+        raise ApiError(403, "Los avisos por WhatsApp están disponibles desde el plan Básico.", "plan")
     ok, msg = await asyncio.to_thread(reminders.send_test, ev)
     if not ok:
         raise ApiError(429 if "hace poco" in msg else 400, msg, "notify")
@@ -501,7 +536,7 @@ def _csv_cell(v) -> str:
 def event_rsvp_csv(event_id: str, p: dict = User):
     ev = _event(event_id, p)
     if p["role"] != "admin" and not store.plan_of(ev)["rsvp_export"]:
-        raise ApiError(403, "La exportación a Excel es del plan Pro.", "plan")
+        raise ApiError(403, "La exportación a Excel es del plan Premium.", "plan")
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow(["Nombre", "Asiste", "Cupos", "Nota", "Fecha"])
@@ -569,7 +604,7 @@ def event_album_delete(event_id: str, photo_id: str, p: dict = User):
 def _video_event(event_id: str, p: dict) -> dict:
     ev = _event(event_id, p)
     if p["role"] != "admin" and not store.plan_of(ev).get("event_video"):
-        raise ApiError(403, "El video del evento está disponible desde el plan Evento.", "plan")
+        raise ApiError(403, "El video del evento está disponible desde el plan Básico.", "plan")
     return ev
 
 
@@ -600,7 +635,7 @@ async def event_video_start(event_id: str, body: dict | None = Body(None), p: di
             raise ApiError(503, "Invit IA no está disponible por ahora. Genera el video normal o inténtalo más tarde.", "ia_down")
     else:
         if (voice or music) and p["role"] != "admin" and not store.plan_of(ev).get("event_video_audio"):
-            raise ApiError(403, "La voz narrada y la música del video están disponibles en el plan Pro.", "plan")
+            raise ApiError(403, "La voz narrada y la música del video están disponibles en el plan Premium.", "plan")
         if (voice or music) and not videos.audio_available():
             raise ApiError(503, "La voz y la música del video no están disponibles por ahora. Genera el video sin audio o inténtalo más tarde.", "audio_down")
     _editable(ev, p)

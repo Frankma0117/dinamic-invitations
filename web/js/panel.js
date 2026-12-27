@@ -14,7 +14,7 @@ let pendingPlan = sessionStorage.getItem('pendingPlan') || '';
 
 /* ---------- Helpers ---------- */
 
-const PLAN_NAME = { gratis: 'Gratis', evento: 'Evento', pro: 'Pro' };
+const PLAN_NAME = { gratis: 'Gratis', evento: 'Básico', pro: 'Premium' };
 const planName = id => plansData?.plans?.find(p => p.id === id)?.name || PLAN_NAME[id] || id;
 const money = n => (Number(n) > 0 ? new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n) : 'Gratis');
 const linkOf = ev => `${location.origin}/${ev.slug}/`;
@@ -63,6 +63,20 @@ function modal(title, { wide = false } = {}) {
   return { d, set };
 }
 
+/** Own text prompt (replaces prompt()). Resolves the trimmed text or null. */
+function askText({ title, value = '', ok = 'Guardar' }) {
+  return new Promise(resolve => {
+    let answer = null;
+    const input = h('input', { type: 'text', value, maxlength: 50, 'aria-label': title });
+    const form = h('form', { class: 'dlg' }, h('h2', null, title), input,
+      h('div', { class: 'dlg-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => d.close() }, 'Cancelar'), h('button', { class: 'btn primary', type: 'submit' }, ok)));
+    const d = h('dialog', { class: 'small', 'aria-label': title }, form);
+    form.onsubmit = e => { e.preventDefault(); answer = input.value.trim() || null; d.close(); };
+    d.addEventListener('close', () => resolve(answer));
+    openDialog(d); input.focus();
+  });
+}
+
 /** Own confirmation dialog (replaces confirm()). Resolves true/false. */
 function ask({ title, text, ok = 'Aceptar', danger = false }) {
   return new Promise(resolve => {
@@ -99,8 +113,8 @@ function pwField(label, { auto = 'current-password', min = 0 } = {}) {
 
 const walletText = w => {
   const parts = [];
-  if (w?.pro > 0) parts.push(plural(w.pro, 'crédito Pro', 'créditos Pro'));
-  if (w?.evento > 0) parts.push(plural(w.evento, 'crédito Evento', 'créditos Evento'));
+  if (w?.pro > 0) parts.push(plural(w.pro, 'crédito Premium', 'créditos Premium'));
+  if (w?.evento > 0) parts.push(plural(w.evento, 'crédito Básico', 'créditos Básico'));
   return parts.join(' · ') || 'Sin créditos';
 };
 
@@ -289,18 +303,25 @@ async function newDialog() {
   const m = modal('Nueva invitación');
   let templates;
   try { templates = await api('/api/templates'); } catch (e) { m.d.close(); return toast(e.message); }
-  let chosen = templates[0].id;
+  const cats = templates.categories, list = templates.templates;
+  let chosen = list[0].id;
   const title = h('input', { type: 'text', placeholder: 'Ej. Prom Grado Décimo', maxlength: 120, required: true });
   const err = h('p', { class: 'error', role: 'alert' });
-  const tiles = templates.map(t => {
+  const tiles = list.map(t => {
     const el = h('button', { type: 'button', class: `tpl${t.id === chosen ? ' on' : ''}`, 'aria-pressed': String(t.id === chosen), onclick: () => { chosen = t.id; tiles.forEach(x => { x.classList.toggle('on', x === el); x.setAttribute('aria-pressed', String(x === el)); }); } },
-      cover(t.theme, '', null), h('b', null, t.label), h('span', null, t.description));
+      cover(t.theme, '', null), h('b', null, t.label), h('span', null, t.description),
+      t.tier !== 'gratis' && h('em', { class: `tier tier-${t.tier}` }, t.tier_name));
+    el.dataset.cat = t.category;
     return el;
+  });
+  const groups = cats.map(c => {
+    const mine = tiles.filter(x => x.dataset.cat === c.id);
+    return mine.length ? h('section', { class: 'tpl-group' }, h('h3', null, c.name), h('div', { class: 'tpls' }, mine)) : null;
   });
   const create = h('button', { class: 'btn primary', type: 'submit' }, 'Crear y editar');
   const form = h('form', { class: 'stack' },
     h('label', { class: 'field' }, 'Nombre (solo lo ves tú; también arma el enlace)', title),
-    h('div', { class: 'field' }, h('span', { class: 'muted', style: { 'font-weight': 600, 'font-size': '.9rem' } }, 'Plantilla'), h('div', { class: 'tpls' }, tiles)),
+    h('div', { class: 'field' }, h('span', { class: 'muted', style: { 'font-weight': 600, 'font-size': '.9rem' } }, 'Plantilla o tarjeta'), ...groups),
     err,
     h('div', { class: 'dlg-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => m.d.close() }, 'Cancelar'), create));
   form.onsubmit = async e => {
@@ -563,7 +584,7 @@ async function rsvpDialog(ev) {
         h('div', { class: 'stat' }, h('b', null, sum.seats_yes), h('span', null, 'Cupos'))),
       data?.locked
         ? h('div', { class: 'locked' }, h('b', null, '🔒 Mejora tu plan para ver quién confirmó'),
-          h('p', { class: 'muted', style: { margin: '4px 0 12px' } }, 'Con tu plan actual ves los totales. Con Evento o Pro ves los nombres, los mensajes y puedes descargar la lista.'),
+          h('p', { class: 'muted', style: { margin: '4px 0 12px' } }, 'Con tu plan actual ves los totales. Con Básico o Premium ves los nombres, los mensajes y puedes descargar la lista.'),
           h('button', { class: 'btn primary', type: 'button', onclick: () => { m.d.close(); plansDialog({ event: ev }); } }, 'Ver planes'))
         : [h('div', { class: 'rsvp-tools' },
           h('input', { type: 'search', placeholder: 'Buscar por nombre…', 'aria-label': 'Buscar confirmaciones', oninput: e => { find = e.target.value; fill(); } }), refresh, csv), list],
@@ -618,15 +639,15 @@ async function accountDialog() {
 
 async function adminDialog() {
   const m = modal('Administración', { wide: true });
-  let tab = 'users', users = [], orders = [], find = '';
+  let tab = 'users', users = [], orders = [], find = '', cat = null;
   const load = async () => {
-    try { [users, orders] = await Promise.all([api('/api/admin/users'), api('/api/admin/orders')]); draw(); }
+    try { [users, orders, cat] = await Promise.all([api('/api/admin/users'), api('/api/admin/orders'), api('/api/admin/catalog')]); draw(); }
     catch (e) { m.set('Administración', h('p', { class: 'error' }, e.message)); }
   };
   const act = async (fn, okMsg) => { try { await fn(); await load(); toast(okMsg); } catch (e) { toast(e.message, 4000); } };
 
   const grantDialog = u => {
-    const plan = h('select', { 'aria-label': 'Plan' }, h('option', { value: 'evento' }, 'Evento'), h('option', { value: 'pro' }, 'Pro'));
+    const plan = h('select', { 'aria-label': 'Plan' }, h('option', { value: 'evento' }, 'Básico'), h('option', { value: 'pro' }, 'Premium'));
     const qty = h('input', { type: 'number', min: 1, max: 100, value: 1, 'aria-label': 'Cantidad' });
     const form = h('form', { class: 'dlg' },
       h('h2', null, 'Otorgar créditos'), h('p', { class: 'muted', style: { margin: 0 } }, `Para ${u.name} (${u.email})`),
@@ -678,12 +699,39 @@ async function adminDialog() {
         } }, 'Marcar pagada')));
   }) : [h('p', { class: 'muted' }, 'No hay pedidos todavía.')]);
 
+  const saveCat = body => act(() => api('/api/admin/catalog', { method: 'PUT', body }), 'Catálogo guardado ✓');
+  const catalogRows = () => {
+    const tierSel = t => h('select', { 'aria-label': `Nivel de ${t.label}`, onchange: e => saveCat({ templates: { [t.id]: { tier: e.target.value } } }) },
+      ...cat.tiers.map(x => h('option', { value: x.id, selected: x.id === t.tier }, x.name)));
+    const catSel = t => h('select', { 'aria-label': `Categoría de ${t.label}`, onchange: e => saveCat({ templates: { [t.id]: { category: e.target.value } } }) },
+      ...cat.categories.map(c => h('option', { value: c.id, selected: c.id === t.category }, c.name)));
+    const rows = [];
+    const newName = h('input', { type: 'text', placeholder: 'Nueva categoría…', maxlength: 50, 'aria-label': 'Nueva categoría' });
+    rows.push(h('div', { class: 'urow' }, newName, h('button', { class: 'btn small', type: 'button', onclick: () => {
+      const name = newName.value.trim(); if (!name) return newName.focus();
+      saveCat({ categories: [...cat.categories, { id: '', name }] });
+    } }, 'Añadir categoría')));
+    cat.categories.forEach((c, i) => rows.push(h('div', { class: 'urow' }, h('b', null, c.name),
+      h('button', { class: 'btn small', type: 'button', disabled: i === 0, 'aria-label': `Subir ${c.name}`, onclick: () => { const a = [...cat.categories]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; saveCat({ categories: a }); } }, '↑'),
+      h('button', { class: 'btn small', type: 'button', onclick: async () => {
+        const name = await askText({ title: 'Renombrar categoría', value: c.name }); if (!name) return;
+        saveCat({ categories: cat.categories.map(x => x === c ? { ...x, name } : x) });
+      } }, 'Renombrar'),
+      h('button', { class: 'btn small danger', type: 'button', disabled: cat.categories.length < 2 || cat.templates.some(t => t.category === c.id), title: 'Solo se borra si está vacía', onclick: async () => {
+        if (await ask({ title: `¿Borrar la categoría «${c.name}»?`, ok: 'Borrar', danger: true })) saveCat({ categories: cat.categories.filter(x => x !== c) });
+      } }, 'Borrar'))));
+    cat.templates.forEach(t => rows.push(h('div', { class: 'urow' }, h('span', null, t.label), tierSel(t), catSel(t),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: t.enabled, onchange: e => saveCat({ templates: { [t.id]: { enabled: e.target.checked } } }) }), ' Visible'))));
+    return rows;
+  };
+
   function draw() {
-    const list = h('div', { class: 'ulist' }, tab === 'users' ? userRows() : orderRows());
+    const list = h('div', { class: 'ulist' }, tab === 'users' ? userRows() : tab === 'orders' ? orderRows() : catalogRows());
     m.set('Administración',
       h('div', { class: 'tabs', role: 'tablist' },
         h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(tab === 'users'), onclick: () => { tab = 'users'; draw(); } }, `Usuarios (${users.length})`),
-        h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(tab === 'orders'), onclick: () => { tab = 'orders'; draw(); } }, `Órdenes (${orders.length})`)),
+        h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(tab === 'orders'), onclick: () => { tab = 'orders'; draw(); } }, `Órdenes (${orders.length})`),
+        h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(tab === 'catalog'), onclick: () => { tab = 'catalog'; draw(); } }, 'Catálogo')),
       tab === 'users' && h('input', { type: 'search', placeholder: 'Buscar por nombre o correo…', 'aria-label': 'Buscar usuarios', value: find,
         oninput: e => { find = e.target.value; list.replaceChildren(...userRows()); } }),
       list,
