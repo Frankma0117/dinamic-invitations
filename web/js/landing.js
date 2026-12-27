@@ -107,14 +107,37 @@ function renderPlans(d) {
   observe();
 }
 
-function renderTemplates() {
-  $('#filters').innerHTML = CATS.map((c, i) => `<button type="button" class="chip" aria-pressed="${i === 0}" data-cat="${c}">${c}</button>`).join('');
-  $('#tpls').innerHTML = TEMPLATES.map((t) => `
-    <li class="tcard rv" data-cat="${t.cat}" style="--i:${TEMPLATES.indexOf(t) % 4}">
+function cardsFromApi(d) {
+  const names = Object.fromEntries(d.categories.map((c) => [c.id, c.name]));
+  const order = d.categories.map((c) => c.id);
+  const list = d.templates.filter((t) => names[t.category]).sort((x, y) => order.indexOf(x.category) - order.indexOf(y.category));
+  const ok = (v, f) => (/^#[0-9a-f]{3,8}$/i.test(v || '') ? v : f);
+  return {
+    cats: d.categories.map((c) => c.name),
+    items: list.map((t) => {
+      const pr = ok(t.primary, '#8a6d3b');
+      return { id: t.id, cat: names[t.category], name: t.label, desc: t.description || '', tier: t.tier, tierName: t.tier_name,
+        c: { bg: ok(t.bg, '#efe6d6'), p: '#f9f3e7', e: pr, ei: `color-mix(in srgb, ${pr} 70%, #000)`, s: ok(t.secondary, '#c79a3a') } };
+    }),
+  };
+}
+
+async function renderTemplates() {
+  let cats = CATS.slice(1), items = TEMPLATES;
+  try {
+    const r = await fetch('/api/public/templates', { headers: { Accept: 'application/json' } });
+    if (r.ok) { const d = await r.json(); if (d.templates && d.templates.length) ({ cats, items } = cardsFromApi(d)); }
+  } catch { /* se usa el respaldo */ }
+  const all = ['Todas', ...cats];
+  $('#filters').innerHTML = all.map((c, i) => `<button type="button" class="chip" aria-pressed="${i === 0}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  $('#tpls').innerHTML = items.map((t, i) => `
+    <li class="tcard rv" data-cat="${esc(t.cat)}" style="--i:${i % 4}">
       <div class="tcard__art" style="background:${t.c.bg}"><div class="mini" style="--e:${t.c.e};--ei:${t.c.ei};--s:${t.c.s};--p:${t.c.p}"><i></i></div></div>
-      <span class="tcard__tag">${t.cat}</span><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
-      <a class="btn btn--ghost" href="/demo-${t.id}/" target="_blank" rel="noopener">Ver demo<span class="sr"> de ${esc(t.name)} (se abre en otra pestaña)</span></a>
+      <span class="tcard__tag">${esc(t.cat)}${t.tierName && t.tier !== 'gratis' ? ` · ${esc(t.tierName)}` : ''}</span><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
+      <a class="btn btn--ghost" href="/demo-${esc(t.id)}/" target="_blank" rel="noopener">Ver demo<span class="sr"> de ${esc(t.name)} (se abre en otra pestaña)</span></a>
     </li>`).join('');
+  const n = document.querySelector('#n-plantillas'); if (n) n.textContent = String(items.length);
+  observe();
   $('#filters').addEventListener('click', (e) => {
     const b = e.target.closest('.chip'); if (!b) return;
     document.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));

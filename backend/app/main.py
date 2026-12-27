@@ -324,6 +324,21 @@ def templates(p: dict = User):
     return {"categories": catalog.categories(), "templates": out}
 
 
+@app.get("/api/public/templates")
+def public_templates():
+    """Cards shown on the public landing: only enabled ones, grouped by category."""
+    cats = catalog.categories()
+    names = {c["id"]: c["name"] for c in cats}
+    out = []
+    for e in catalog.entries():
+        th = store.template_config(e["id"]).get("theme") or {}
+        out.append({"id": e["id"], "label": e["label"], "description": e.get("description", ""),
+                    "category": e["category"], "tier": e["tier"], "tier_name": plans.get(e["tier"])["name"],
+                    "primary": th.get("primary", ""), "secondary": th.get("secondary", ""), "bg": th.get("bg", "")})
+    used = {t["category"] for t in out}
+    return {"categories": [c for c in cats if c["id"] in used and c["id"] in names], "templates": out}
+
+
 @app.get("/api/admin/catalog", dependencies=admin)
 def admin_catalog():
     return {"categories": catalog.categories(), "templates": catalog.entries(include_hidden=True),

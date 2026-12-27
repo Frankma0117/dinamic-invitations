@@ -326,3 +326,13 @@ def test_only_admin_edits_catalog():
     assert _tmpl(a, "navidad")["tier"] == "evento"
     assert all(t["id"] != "reyes" for t in a.get("/api/templates").json()["templates"])
     a.put("/api/admin/catalog", json={"templates": {"navidad": {"tier": "gratis"}, "reyes": {"enabled": True}}})
+
+
+def test_public_templates_for_landing():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    r = TestClient(app).get("/api/public/templates")
+    assert r.status_code == 200
+    d = r.json()
+    assert len(d["templates"]) >= 34 and d["categories"]
+    assert all(t["category"] in {c["id"] for c in d["categories"]} for t in d["templates"])
