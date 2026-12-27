@@ -1,7 +1,7 @@
 {
   "version": 1,
   "meta": {
-    "title": "Fiesta de Grado 2026 · Estás invitado(a)",
+    "title": "Fiesta de Grado 2027 · Estás invitado(a)",
     "description": "Celebremos juntos nuestro grado. Toca para abrir tu invitación.",
     "image": "/assets/og.jpg",
     "url": ""
@@ -39,7 +39,7 @@
   ],
   "event": {
     "name": "nuestra Fiesta de Grado",
-    "date": "2026-12-05",
+    "date": "2027-05-22",
     "time": "19:00",
     "endTime": "02:00",
     "tz": "-05:00",
@@ -77,7 +77,7 @@
       "enabled": true,
       "greeting": "",
       "title": "Fiesta de Grado",
-      "names": "Promoción 2026",
+      "names": "Promoción 2027",
       "pretitle": "Querido compañero(a)",
       "guestPosition": "after"
     },
@@ -163,7 +163,7 @@
       "title": "Confirma tu asistencia",
       "text": "Tu presencia es muy importante para nosotros.",
       "phone": "573229457553",
-      "deadline": "2026-11-25",
+      "deadline": "2027-05-10",
       "twoButtons": true,
       "yesLabel": "Asistiré",
       "noLabel": "No podré asistir",
@@ -177,7 +177,7 @@
     "closing": {
       "enabled": true,
       "text": "¡Te esperamos para brindar por este logro!",
-      "signature": "Promoción 2026"
+      "signature": "Promoción 2027"
     }
   }
 }
