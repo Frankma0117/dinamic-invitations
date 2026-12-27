@@ -241,3 +241,29 @@ function init() {
   const cmp = $('#cmp-box'); if (matchMedia('(max-width: 640px)').matches) cmp.open = false;
 }
 init();
+
+/* Ocasiones: tarjetas que se abren */
+(function () {
+  const box = document.getElementById('occ'); if (!box) return;
+  const cs = [...box.querySelectorAll('.occ__c')];
+  const on = (c) => cs.forEach((x) => x.classList.toggle('is-on', x === c));
+  cs.forEach((c) => {
+    c.addEventListener('mouseenter', () => { if (matchMedia('(hover:hover)').matches) on(c); });
+    c.addEventListener('focus', () => on(c));
+    c.addEventListener('click', (e) => { if (!c.classList.contains('is-on')) { e.preventDefault(); on(c); } });
+  });
+})();
+
+/* Contadores */
+(function () {
+  const els = document.querySelectorAll('[data-count]'); if (!els.length) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const run = (el) => {
+    const to = +el.dataset.count; if (still || !to) { el.textContent = to; return; }
+    const t0 = performance.now(), d = 1200;
+    const f = (t) => { const p = Math.min(1, (t - t0) / d); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); };
+    el.textContent = 0; requestAnimationFrame(f);
+  };
+  const io2 = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { run(e.target); io2.unobserve(e.target); } }), { threshold: .6 });
+  els.forEach((el) => io2.observe(el));
+})();
