@@ -169,3 +169,5 @@ html body .fx__big--dark p{color:#bdb8ac}
 @media(max-width:560px){.foot__in2{grid-template-columns:1fr}.foot__top2 .cbtn{width:100%;justify-content:space-between}.org .cbtn,.faqw__side .cbtn{width:100%;justify-content:space-between}}
 html body .foot .cbtn--light{color:#14161f}
 html body .foot .cbtn--light span:first-child{color:#14161f}
+.fx__img{grid-column:1/-1;width:100%;height:150px;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line);margin-bottom:16px;background:var(--accent-soft)}
+@media(max-width:560px){.fx__img{height:170px}}
