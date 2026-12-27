@@ -43,8 +43,8 @@
     "time": "19:00",
     "endTime": "02:00",
     "tz": "-05:00",
-    "venue": "Salón de eventos (cambia este nombre)",
-    "address": "Escribe aquí la dirección del lugar"
+    "venue": "Salón Los Robles",
+    "address": "Carrera 15 # 93-40, Bogotá"
   },
   "opening": {
     "style": "envelope",

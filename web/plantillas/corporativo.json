@@ -1,7 +1,7 @@
 {
   "version": 1,
   "meta": {
-    "title": "Lanzamiento 2027 · Nombre de la empresa",
+    "title": "Lanzamiento 2027 · Grupo Altavista",
     "description": "Toca para abrir tu invitación.",
     "image": "/assets/fotos/brindis.jpg"
   },
@@ -57,7 +57,7 @@
       "enabled": true,
       "greeting": "",
       "title": "Lanzamiento 2027",
-      "names": "Nombre de la empresa",
+      "names": "Grupo Altavista",
       "pretitle": "Tenemos el gusto de invitarle a",
       "guestPosition": "after"
     },
@@ -70,7 +70,7 @@
       "kind": "image",
       "image": {
         "src": "/assets/fotos/brindis.jpg",
-        "alt": "Brindis entre invitados",
+        "alt": "Brindis de bienvenida en el evento",
         "effect": "kenburns"
       },
       "video": {

@@ -61,11 +61,7 @@ function renderPlans(d) {
       <p class="plan__tag">${esc(p.tagline)}</p>
       <p class="plan__price">${cop(p.price)}</p>
       <p class="plan__once">${Number(p.price) ? 'Pago único por invitación' : 'Sin tarjeta, sin cobros'}</p>
-      <div class="meters">
-        <div class="meter"><span>Invitados <b>${p.max_guests || '∞'}</b></span><i style="--w:${Math.max(6, Math.round(((p.max_guests || maxG) / maxG) * 100))}%"></i></div>
-        <div class="meter"><span>Activa <b>${durLabel(p.days)}</b></span><i style="--w:${Math.max(6, Math.round(((p.days || maxD) / maxD) * 100))}%"></i></div>
-      </div>
-      <ul>${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+      <ul>${(p.features || []).slice(0, 5).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
       <a class="btn ${p.id === hot ? 'btn--primary' : 'btn--ghost'}" href="/panel?registro=1&plan=${encodeURIComponent(p.id)}">${Number(p.price) ? 'Elegir ' + esc(p.name) : 'Empezar gratis'}</a>
     </article>`).join('');
 
@@ -84,19 +80,6 @@ function renderPlans(d) {
   $('#cmp').innerHTML = `<table><thead><tr><th scope="col"><span class="sr">Concepto</span></th>${d.plans.map((p) => `<th scope="col">${esc(p.name)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([l, f]) => `<tr><th scope="row" style="font-weight:400;text-align:left;color:var(--muted)">${l}</th>${d.plans.map((p) => `<td>${esc(f(p))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
-  if (Array.isArray(d.packs) && d.packs.length) {
-    const nm = (id) => (d.plans.find((p) => p.id === id) || {}).name || id;
-    const unit = (id) => Number((d.plans.find((p) => p.id === id) || {}).price) || 0;
-    $('#packs').innerHTML = d.packs.map((k) => {
-      const q = Number(k.qty) || 1, normal = unit(k.plan) * q;
-      return `<article class="pack rv"><h4>${q} invitaciones ${esc(nm(k.plan))}</h4>
-        <div class="pack__env" aria-hidden="true">${Array.from({ length: q }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
-        <p class="pack__p">${cop(k.price)}${normal > k.price ? ` <s>${cop(normal)}</s>` : ''}</p>
-        ${k.saving_pct ? `<span class="pack__s">Ahorras ${esc(k.saving_pct)} %</span>` : ''}
-        <p class="pack__u"><b>${cop(k.price / q)}</b> cada una · para ${q} eventos distintos</p></article>`;
-    }).join('');
-    $('#packs-box').hidden = false;
-  }
   const ia = Array.isArray(d.addons) ? d.addons.find((a) => a.id === 'invit-ia') : null;
   if (ia) {
     const n = Number(ia.credits) || 1;
@@ -138,21 +121,37 @@ async function renderTemplates() {
       <a class="btn btn--ghost" href="/demo-${esc(t.id)}/" target="_blank" rel="noopener">Abrir demo<span class="sr"> de ${esc(t.name)} (se abre en otra pestaña)</span></a>
     </li>`).join('');
   document.querySelectorAll('#n-plantillas, #n-tpl').forEach((n) => { n.textContent = String(items.length); });
-  const rail = $('#tpls'), more = $('#tpl-more'), LIM = 8;
-  let cat = 'Todas', expanded = false;
-  const apply = () => {
-    let n = 0, shown = 0;
-    rail.querySelectorAll('.pcard').forEach((c) => {
-      const ok = cat === 'Todas' || c.dataset.cat === cat;
-      if (ok) n++;
-      const vis = ok && (cat !== 'Todas' || expanded || shown < LIM);
-      c.hidden = !vis; if (vis) shown++;
-    });
-    $('#n-tpl').textContent = String(n);
-    more.hidden = !(cat === 'Todas' && !expanded && n > LIM);
-    if (!more.hidden) more.textContent = `Ver las ${n} plantillas`;
+  const rail = $('#tpls'), more = $('#tpl-more'), ctl = $('#car-ctl');
+  let cat = 'Todas', grid = false, timer = 0, hold = false;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vis = () => [...rail.querySelectorAll('.pcard:not([hidden])')];
+  const step = () => { const c = vis()[0]; return c ? c.getBoundingClientRect().width + parseFloat(getComputedStyle(rail).columnGap || 16) : 300; };
+  const go = (dir) => {
+    const max = rail.scrollWidth - rail.clientWidth;
+    if (dir > 0 && rail.scrollLeft >= max - 4) rail.scrollTo({ left: 0, behavior: still ? 'auto' : 'smooth' });
+    else if (dir < 0 && rail.scrollLeft <= 4) rail.scrollTo({ left: max, behavior: still ? 'auto' : 'smooth' });
+    else rail.scrollBy({ left: dir * step(), behavior: still ? 'auto' : 'smooth' });
   };
-  more.addEventListener('click', () => { expanded = true; apply(); });
+  const stop = () => { clearInterval(timer); timer = 0; };
+  const play = () => { stop(); if (still || grid || hold) return; timer = setInterval(() => go(1), 4500); };
+  const apply = () => {
+    let n = 0;
+    rail.querySelectorAll('.pcard').forEach((c) => { const ok = cat === 'Todas' || c.dataset.cat === cat; c.hidden = !ok; if (ok) n++; });
+    $('#n-tpl').textContent = String(n);
+    rail.classList.toggle('is-grid', grid);
+    ctl.hidden = grid;
+    more.hidden = n <= 3;
+    more.textContent = grid ? 'Volver al carrusel' : `Ver las ${n} en cuadrícula`;
+    rail.scrollLeft = 0; play();
+  };
+  more.addEventListener('click', () => { grid = !grid; apply(); });
+  $('#car-prev').addEventListener('click', () => { go(-1); play(); });
+  $('#car-next').addEventListener('click', () => { go(1); play(); });
+  const sec = $('#plantillas');
+  ['pointerenter', 'focusin'].forEach((ev) => sec.addEventListener(ev, () => { hold = true; stop(); }));
+  ['pointerleave', 'focusout'].forEach((ev) => sec.addEventListener(ev, () => { hold = false; play(); }));
+  rail.addEventListener('pointerdown', () => { hold = true; stop(); });
+  new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) play(); else stop(); }), { threshold: .2 }).observe(rail);
   const openIO = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('is-open', e.isIntersecting)), { threshold: .9 });
   if (!matchMedia('(hover: hover)').matches) rail.querySelectorAll('.pcard').forEach((c) => openIO.observe(c));
   apply();
@@ -214,11 +213,31 @@ function motion() {
   }
 }
 
+// Contacto y redes: rellena aquí los enlaces reales; los vacíos no se muestran.
+const CONTACT = { whatsapp: '', instagram: '', facebook: '', tiktok: '', youtube: '' };
+const SOC = {
+  whatsapp: ['WhatsApp', '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'],
+  instagram: ['Instagram', '<rect width="20" height="20" x="2" y="2" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37Z"/><path d="M17.5 6.5h.01"/>'],
+  facebook: ['Facebook', '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>'],
+  tiktok: ['TikTok', '<path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>'],
+  youtube: ['YouTube', '<path d="M2.5 17a24.1 24.1 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.6 49.6 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.1 24.1 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.6 49.6 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/>'],
+};
+function contact() {
+  const wa = CONTACT.whatsapp ? 'https://wa.me/' + CONTACT.whatsapp.replace(/\D/g, '') : '';
+  if (wa) ['#org-cta', '#faq-cta', '#foot-contact'].forEach((q) => { const a = $(q); if (a) a.href = wa; });
+  const ul = $('#social'); if (!ul) return;
+  ul.innerHTML = Object.keys(SOC).map((k) => {
+    const u = k === 'whatsapp' ? wa : CONTACT[k];
+    return /^https:\/\//.test(u || '') ? `<li><a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${SOC[k][0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOC[k][1]}</svg></a></li>` : '';
+  }).join('');
+  ul.hidden = !ul.children.length;
+}
+
 function init() {
   splitHero(); motion();
   const applyTheme = (t) => {
     document.documentElement.dataset.theme = t;
-    document.getElementById('tc')?.setAttribute('content', t === 'light' ? '#f4ede0' : '#1c1a15');
+    document.getElementById('tc')?.setAttribute('content', t === 'light' ? '#f6f2ea' : '#0e1014');
     document.querySelectorAll('.theme').forEach((b) => b.setAttribute('aria-label', t === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'));
     try { localStorage.setItem('theme', t); } catch (e) { /* sin almacenamiento */ }
   };
@@ -251,12 +270,12 @@ function init() {
   $('#yr').textContent = new Date().getFullYear();
 
   renderTemplates();
-  document.querySelectorAll('.steps li, .b, .faq details, .foot__giant').forEach((el) => el.classList.add('rv'));
+  document.querySelectorAll('.faq details').forEach((el) => el.classList.add('rv'));
   observe();
   faqSchema();
   renderPlans(FALLBACK); // pinta ya el respaldo; se reemplaza si la API responde
   loadPlans().then((d) => { if (d !== FALLBACK) renderPlans(d); });
-  const cmp = $('#cmp-box'); if (matchMedia('(max-width: 640px)').matches) cmp.open = false;
+  contact();
 }
 init();
 
