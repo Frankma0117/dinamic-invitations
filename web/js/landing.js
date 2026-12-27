@@ -132,24 +132,34 @@ async function renderTemplates() {
   $('#filters').innerHTML = all.map((c, i) => `<button type="button" class="chip" aria-pressed="${i === 0}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
   $('#tpls').innerHTML = items.map((t) => `
     <li class="pcard" data-cat="${esc(t.cat)}">
-      <div class="pcard__ph"><img src="/assets/demos/${esc(t.id)}-a.jpg" alt="" width="390" height="780" loading="lazy" decoding="async"><img class="b-s" src="/assets/demos/${esc(t.id)}-b.jpg" alt="" width="390" height="780" loading="lazy" decoding="async"></div>
+      <div class="pcard__ph"><img src="/assets/demos/${esc(t.id)}-b.jpg" alt="" width="390" height="780" loading="lazy" decoding="async"><img class="b-s" src="/assets/demos/${esc(t.id)}-a.jpg" alt="" width="390" height="780" loading="lazy" decoding="async"></div>
       <p class="pcard__tag">${esc(t.cat)}${t.tierName && t.tier !== 'gratis' ? `<span class="pcard__tier">${esc(t.tierName)}</span>` : ''}</p>
       <h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
       <a class="btn btn--ghost" href="/demo-${esc(t.id)}/" target="_blank" rel="noopener">Abrir demo<span class="sr"> de ${esc(t.name)} (se abre en otra pestaña)</span></a>
     </li>`).join('');
   document.querySelectorAll('#n-plantillas, #n-tpl').forEach((n) => { n.textContent = String(items.length); });
-  const rail = $('#tpls');
-  const openIO = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('is-open', e.isIntersecting)), { root: rail, threshold: .9 });
+  const rail = $('#tpls'), more = $('#tpl-more'), LIM = 8;
+  let cat = 'Todas', expanded = false;
+  const apply = () => {
+    let n = 0, shown = 0;
+    rail.querySelectorAll('.pcard').forEach((c) => {
+      const ok = cat === 'Todas' || c.dataset.cat === cat;
+      if (ok) n++;
+      const vis = ok && (cat !== 'Todas' || expanded || shown < LIM);
+      c.hidden = !vis; if (vis) shown++;
+    });
+    $('#n-tpl').textContent = String(n);
+    more.hidden = !(cat === 'Todas' && !expanded && n > LIM);
+    if (!more.hidden) more.textContent = `Ver las ${n} plantillas`;
+  };
+  more.addEventListener('click', () => { expanded = true; apply(); });
+  const openIO = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('is-open', e.isIntersecting)), { threshold: .9 });
   if (!matchMedia('(hover: hover)').matches) rail.querySelectorAll('.pcard').forEach((c) => openIO.observe(c));
-  const step = () => (rail.querySelector('.pcard')?.offsetWidth || 260) * 2;
-  $('#rail-prev').addEventListener('click', () => rail.scrollBy({ left: -step(), behavior: 'smooth' }));
-  $('#rail-next').addEventListener('click', () => rail.scrollBy({ left: step(), behavior: 'smooth' }));
+  apply();
   $('#filters').addEventListener('click', (e) => {
     const b = e.target.closest('.chip'); if (!b) return;
     document.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    let n = 0;
-    rail.querySelectorAll('.pcard').forEach((c) => { const ok = b.dataset.cat === 'Todas' || c.dataset.cat === b.dataset.cat; c.hidden = !ok; if (ok) n++; });
-    rail.scrollTo({ left: 0 }); $('#n-tpl').textContent = String(n);
+    cat = b.dataset.cat; apply();
   });
 }
 

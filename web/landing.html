@@ -176,13 +176,13 @@
       <h2 id="h-pl">Elige cómo quieres que te abran la invitación</h2>
       <p class="showc__count"><b id="n-tpl">42</b>plantillas reales, listas para abrir</p>
     </div>
-    <p class="sec__lead">Cada una trae colores, tipografía y textos. Pasa el cursor o toca una para verla abierta, y cámbiale lo que quieras desde el editor.</p>
+    <p class="sec__lead">Cada una trae colores, tipografía y textos. Pasa el cursor o toca una para ver su portada, y cámbiale lo que quieras desde el editor.</p>
     <div class="showc">
       <div class="showc__top">
         <div class="filters" role="group" aria-label="Filtrar plantillas por categoría" id="filters"></div>
-        <div class="showc__ctl"><button type="button" id="rail-prev" aria-label="Plantillas anteriores"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" id="rail-next" aria-label="Plantillas siguientes"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
       </div>
       <ul class="rail" id="tpls" aria-label="Plantillas"></ul>
+      <p class="showc__more"><button type="button" class="btn btn--ghost" id="tpl-more" hidden>Ver todas las plantillas</button></p>
     </div>
   </div>
 </section>
@@ -212,7 +212,7 @@
       <article class="b"><span class="b__ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span><h3>Vista previa en WhatsApp</h3><p>El enlace muestra el nombre del invitado antes de abrirlo.</p></article>
       <article class="b b--tall"><img class="b__shot" src="/assets/shots/panel.jpg" alt="Panel real con la lista de confirmaciones, cupos y descarga CSV" width="900" height="648" loading="lazy"><h3>Confirmación con panel y CSV</h3><p>Quién viene, con cuántos acompañantes y cuántos cupos le diste a cada uno. Todo descargable.</p></article>
       <article class="b b--photo" style="--ph:url(/assets/fotos/globos.jpg)"><span class="b__ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></span><h3>Cuenta regresiva</h3><p>Los días que faltan, en vivo.</p></article>
-      <article class="b b--photo" style="--ph:url(/assets/fotos/carpa.jpg)"><span class="b__ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><h3>Ubicación y mapa</h3><p>Un toque y abre la ruta.</p></article>
+      <article class="b b--photo" style="--ph:url(/assets/fotos/mapa.jpg)"><span class="b__ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><h3>Ubicación y mapa</h3><p>Un toque y abre la ruta.</p></article>
       <article class="b"><span class="b__ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></span><h3>Código de vestimenta</h3><p>Para que nadie llegue en jean a la boda.</p></article>
       <article class="b b--photo" style="--ph:url(/assets/fotos/brindis.jpg)"><span class="b__ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"/></svg></span><h3>Itinerario</h3><p>Ceremonia, cena, baile: la hora de cada cosa.</p></article>
       <article class="b b--wide b--photo" style="--ph:url(/assets/fotos/boda.jpg)"><h3>Galería</h3><p>Fotos de la pareja o del cumpleañero.</p></article>
@@ -315,6 +315,10 @@
 </main>
 
 <footer class="foot">
+  <div class="wrap foot__top">
+    <p class="foot__lema">Tu próxima celebración merece una invitación a su altura.</p>
+    <a class="btn btn--gold" href="/panel">Crear mi invitación</a>
+  </div>
   <div class="wrap foot__in">
     <div>
       <a class="brand" href="/"><img src="/assets/invit-mark.svg" width="26" height="26" alt="" aria-hidden="true"><span>Invit</span></a>
@@ -324,8 +328,8 @@
     <nav aria-label="Ecosistema Cania"><h3>De la familia Cania</h3><a href="https://cania.app">cania.app</a><a href="https://canix.cania.app">Canix</a><a href="https://brindix.cania.app">Brindix</a><a href="https://aula.cania.app">Aula Interactiva</a></nav>
     <nav aria-label="Contacto"><h3>Contacto</h3><a href="https://cania.app" target="_blank" rel="noopener">Escríbenos desde cania.app</a></nav>
   </div>
-  <p class="wrap foot__c">© <span id="yr">2026</span> Invit · <span class="foot__line"><span class="foot__fam">De la familia Cania</span> · <a href="https://cania.app">cania.app</a></span></p>
   <p class="foot__giant" aria-hidden="true">Invit</p>
+  <p class="wrap foot__c">© <span id="yr">2026</span> Invit · <span class="foot__line"><span class="foot__fam">De la familia Cania</span> · <a href="https://cania.app">cania.app</a></span></p>
 </footer>
 </body>
 </html>
