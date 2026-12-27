@@ -130,18 +130,26 @@ async function renderTemplates() {
   } catch { /* se usa el respaldo */ }
   const all = ['Todas', ...cats];
   $('#filters').innerHTML = all.map((c, i) => `<button type="button" class="chip" aria-pressed="${i === 0}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
-  $('#tpls').innerHTML = items.map((t, i) => `
-    <li class="tcard rv" data-cat="${esc(t.cat)}" style="--i:${i % 4}">
-      <div class="tcard__art" style="background:${t.c.bg}"><div class="mini" style="--e:${t.c.e};--ei:${t.c.ei};--s:${t.c.s};--p:${t.c.p}"><i></i></div></div>
-      <span class="tcard__tag">${esc(t.cat)}${t.tierName && t.tier !== 'gratis' ? ` · ${esc(t.tierName)}` : ''}</span><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
-      <a class="btn btn--ghost" href="/demo-${esc(t.id)}/" target="_blank" rel="noopener">Ver demo<span class="sr"> de ${esc(t.name)} (se abre en otra pestaña)</span></a>
+  $('#tpls').innerHTML = items.map((t) => `
+    <li class="pcard" data-cat="${esc(t.cat)}">
+      <div class="pcard__ph"><img src="/assets/demos/${esc(t.id)}-a.jpg" alt="" width="390" height="780" loading="lazy" decoding="async"><img class="b-s" src="/assets/demos/${esc(t.id)}-b.jpg" alt="" width="390" height="780" loading="lazy" decoding="async"></div>
+      <p class="pcard__tag">${esc(t.cat)}${t.tierName && t.tier !== 'gratis' ? `<span class="pcard__tier">${esc(t.tierName)}</span>` : ''}</p>
+      <h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
+      <a class="btn btn--ghost" href="/demo-${esc(t.id)}/" target="_blank" rel="noopener">Abrir demo<span class="sr"> de ${esc(t.name)} (se abre en otra pestaña)</span></a>
     </li>`).join('');
-  const n = document.querySelector('#n-plantillas'); if (n) n.textContent = String(items.length);
-  observe();
+  document.querySelectorAll('#n-plantillas, #n-tpl').forEach((n) => { n.textContent = String(items.length); });
+  const rail = $('#tpls');
+  const openIO = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('is-open', e.isIntersecting)), { root: rail, threshold: .9 });
+  if (!matchMedia('(hover: hover)').matches) rail.querySelectorAll('.pcard').forEach((c) => openIO.observe(c));
+  const step = () => (rail.querySelector('.pcard')?.offsetWidth || 260) * 2;
+  $('#rail-prev').addEventListener('click', () => rail.scrollBy({ left: -step(), behavior: 'smooth' }));
+  $('#rail-next').addEventListener('click', () => rail.scrollBy({ left: step(), behavior: 'smooth' }));
   $('#filters').addEventListener('click', (e) => {
     const b = e.target.closest('.chip'); if (!b) return;
     document.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    document.querySelectorAll('.tcard').forEach((c) => { c.hidden = !(b.dataset.cat === 'Todas' || c.dataset.cat === b.dataset.cat); });
+    let n = 0;
+    rail.querySelectorAll('.pcard').forEach((c) => { const ok = b.dataset.cat === 'Todas' || c.dataset.cat === b.dataset.cat; c.hidden = !ok; if (ok) n++; });
+    rail.scrollTo({ left: 0 }); $('#n-tpl').textContent = String(n);
   });
 }
 
@@ -187,12 +195,12 @@ function motion() {
   const grid = $('#tpls');
   if (grid && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
     grid.addEventListener('pointermove', (e) => {
-      const c = e.target.closest('.tcard'); if (!c) return;
+      const c = e.target.closest('.pcard__ph'); if (!c) return;
       const r = c.getBoundingClientRect();
       c.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 8 + 'deg');
       c.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - .5)) * 8 + 'deg');
     });
-    grid.addEventListener('pointerout', (e) => { const c = e.target.closest('.tcard'); if (c) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } });
+    grid.addEventListener('pointerout', (e) => { const c = e.target.closest('.pcard__ph'); if (c) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } });
   }
 }
 
@@ -233,7 +241,7 @@ function init() {
   $('#yr').textContent = new Date().getFullYear();
 
   renderTemplates();
-  document.querySelectorAll('.steps li, .b, .faq details').forEach((el) => el.classList.add('rv'));
+  document.querySelectorAll('.steps li, .b, .faq details, .foot__giant').forEach((el) => el.classList.add('rv'));
   observe();
   faqSchema();
   renderPlans(FALLBACK); // pinta ya el respaldo; se reemplaza si la API responde
